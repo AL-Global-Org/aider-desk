@@ -56,6 +56,7 @@ Absent `modalities` remains `undefined` in the effective model and skips attachm
 - [Kimi Plan](#kimi-plan)
 - [LiteLLM](#litellm)
 - [LM Studio](#lm-studio)
+- [MartLLM](#martllm)
 - [Minimax](#minimax)
 - [Mistral](#mistral)
 - [Morse](#morse)
@@ -718,6 +719,30 @@ LiteLLM provides a unified API proxy that translates requests to over 100+ LLM p
 
 ---
 
+## MartLLM
+
+[MartLLM](https://martllm.com) is a prepaid, OpenAI-compatible model API: one key for Claude, Gemini, DeepSeek, Qwen, Kimi, GLM and other models, with `vendor/model` ids (for example `deepseek/deepseek-v4.1-flash` or `anthropic/claude-sonnet-5.5`). Endpoint `https://api.martllm.com/v1`.
+
+### Configuration Parameters
+
+- **API Key**: Your MartLLM API key
+  - Environment variable: `MARTLLM_API_KEY`
+  - Create an account and a key at [martllm.com](https://martllm.com/signup)
+- **Models**: Discovered automatically from the API after the key is provided, with context window, output limit, tool support and pricing
+
+### Setup
+
+1. Create an API key at [martllm.com](https://martllm.com/signup) and add credit (prepaid, no free tier)
+2. Open the **Model Library**, add a **MartLLM** profile, and paste your API key
+3. Select a model from the discovered list, for example `anthropic/claude-sonnet-5.5`
+
+### Important Notes
+
+- **Pricing**: Each model's cost comes from the API's model list (the cheapest offer when models are loaded). A request is billed by the offer that served it, so the cost shown can differ from the bill; every bill is listed in the MartLLM dashboard.
+- **Aider Integration**: When used with Aider, models are exposed via the `openai/` prefix with the required environment variables set automatically
+
+---
+
 ## Minimax
 
 Minimax provides AI models with Anthropic-compatible API support, including caching capabilities for cost optimization.
@@ -958,6 +983,7 @@ AiderDesk now uses a unified model prefix system across all modes (Agent, Code, 
 | Kimi Plan | `anthropic/` |
 | LiteLLM | `litellm/` |
 | LM Studio | `lmstudio/` |
+| MartLLM | `openai/` |
 | Minimax | `openai/` |
 | Mistral | `mistral/` |
 | Morse | `openai/` |

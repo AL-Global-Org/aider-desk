@@ -545,6 +545,10 @@
     "baseUrl": "基础 URL",
     "baseUrlPlaceholder": "例如 https://api.anthropic.com"
   },
+  "martllm": {
+    "getApiKeyLink": "获取 MartLLM API 密钥",
+    "apiKey": "API 密钥"
+  },
   "minimax": {
     "getApiKeyLink": "获取 MiniMax API 密钥",
     "apiKey": "API 密钥"
@@ -672,6 +676,7 @@
     "litellm": "LiteLLM",
     "llmapi": "LLM API",
     "atlascloud": "Atlas Cloud",
+    "martllm": "MartLLM",
     "minimax": "Minimax",
     "mistral": "Mistral",
     "morse": "Morse",

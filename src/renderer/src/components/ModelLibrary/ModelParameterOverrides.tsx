@@ -51,6 +51,7 @@ const PROVIDER_OVERRIDES_MAP: Partial<Record<LlmProviderName, ComponentType<Prov
   llmapi: DefaultModelOverrides,
   openllm: DefaultModelOverrides,
   lmstudio: DefaultModelOverrides,
+  martllm: DefaultModelOverrides,
   minimax: DefaultModelOverrides,
   mistral: DefaultModelOverrides,
   morse: DefaultModelOverrides,

@@ -46,6 +46,7 @@ vi.mock('@/components/ModelLibrary/providers', () => ({
   LitellmParameters: () => <div>Litellm Parameters</div>,
   LlmApiParameters: () => <div>LlmApi Parameters</div>,
   LmStudioParameters: () => <div>LmStudio Parameters</div>,
+  MartLlmParameters: () => <div>MartLLM Parameters</div>,
   MinimaxParameters: () => <div>Minimax Parameters</div>,
   MistralParameters: () => <div>Mistral Parameters</div>,
   MorseParameters: () => <div>Morse Parameters</div>,

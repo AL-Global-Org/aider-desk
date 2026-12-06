@@ -509,6 +509,10 @@
     "baseUrl": "기본 URL",
     "baseUrlPlaceholder": "예: https://api.anthropic.com"
   },
+  "martllm": {
+    "getApiKeyLink": "MartLLM API 키 받기",
+    "apiKey": "API 키"
+  },
   "minimax": {
     "getApiKeyLink": "MiniMax API 키 받기",
     "apiKey": "API 키"
@@ -672,6 +676,7 @@
     "litellm": "LiteLLM",
     "llmapi": "LLM API",
     "atlascloud": "Atlas Cloud",
+    "martllm": "MartLLM",
     "minimax": "MiniMax",
     "mistral": "Mistral",
     "morse": "Morse",

@@ -14,6 +14,7 @@ export { KimiPlanIcon } from './KimiPlanIcon';
 export { LitellmIcon } from './LitellmIcon';
 export { LlmApiIcon } from './LlmApiIcon';
 export { LmStudioIcon } from './LmStudioIcon';
+export { MartLlmIcon } from './MartLlmIcon';
 export { MinimaxIcon } from './MinimaxIcon';
 export { MistralIcon } from './MistralIcon';
 export { MorseIcon } from './MorseIcon';

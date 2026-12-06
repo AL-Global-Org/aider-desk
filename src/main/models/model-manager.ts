@@ -37,6 +37,7 @@ import { kimiPlanProviderStrategy } from './providers/kimi-plan';
 import { litellmProviderStrategy } from './providers/litellm';
 import { llmApiProviderStrategy } from './providers/llmapi';
 import { lmStudioProviderStrategy } from './providers/lm-studio';
+import { martLlmProviderStrategy } from './providers/martllm';
 import { minimaxProviderStrategy } from './providers/minimax';
 import { mistralProviderStrategy } from './providers/mistral';
 import { morseProviderStrategy } from './providers/morse';
@@ -126,6 +127,7 @@ export class ModelManager {
     litellm: litellmProviderStrategy,
     llmapi: llmApiProviderStrategy,
     lmstudio: lmStudioProviderStrategy,
+    martllm: martLlmProviderStrategy,
     minimax: minimaxProviderStrategy,
     mistral: mistralProviderStrategy,
     morse: morseProviderStrategy,

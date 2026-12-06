@@ -509,6 +509,10 @@
     "baseUrl": "Базовый URL",
     "baseUrlPlaceholder": "например, https://api.anthropic.com"
   },
+  "martllm": {
+    "getApiKeyLink": "Получить API-ключ MartLLM",
+    "apiKey": "API-ключ"
+  },
   "minimax": {
     "getApiKeyLink": "Получить API-ключ MiniMax",
     "apiKey": "API-ключ"
@@ -672,6 +676,7 @@
     "litellm": "LiteLLM",
     "llmapi": "LLM API",
     "atlascloud": "Atlas Cloud",
+    "martllm": "MartLLM",
     "minimax": "MiniMax",
     "mistral": "Mistral",
     "morse": "Morse",
