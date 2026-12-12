@@ -27,6 +27,30 @@ body:
     validations:
       required: false
 
+  - type: dropdown
+    id: area
+    attributes:
+      label: Proposed implementation area
+      description: Where do you think this belongs?
+      options:
+        - Core app
+        - Extension
+        - Not sure
+    validations:
+      required: false
+
+  - type: dropdown
+    id: contribution
+    attributes:
+      label: Are you able to contribute a PR?
+      description: Contributions are welcome — including PRs prepared with AI assistance and reviewed by you.
+      options:
+        - "Yes — I (or my agent) can submit a PR"
+        - "Maybe, with guidance"
+        - "No — just suggesting the idea"
+    validations:
+      required: false
+
   - type: textarea
     id: context
     attributes:
