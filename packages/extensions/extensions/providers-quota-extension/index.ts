@@ -44,18 +44,58 @@ import type { Extension, ExtensionContext, UIComponentDefinition, PromptFinished
 
 // Cache management
 const CACHE_DURATION = 60000; // 1 minute
+const NEGATIVE_CACHE_DURATION = 10000; // 10s TTL for failed fetches, avoids hammering rate-limited APIs on every UI request
 
-interface CachedData<T> {
+interface QuotaCacheEntry<T> {
+  promise: Promise<T | null> | null;
   data: T | null;
   lastFetchTime: number;
+  failed: boolean;
+  generation: number;
 }
 
-const syntheticCache: CachedData<SyntheticQuotaData> = { data: null, lastFetchTime: 0 };
-const zaiCache: CachedData<ZaiQuotaData> = { data: null, lastFetchTime: 0 };
-const neuralwattCache: CachedData<NeuralwattQuotaData> = { data: null, lastFetchTime: 0 };
-const deepseekCache: CachedData<DeepseekQuotaData> = { data: null, lastFetchTime: 0 };
-const opencodeGoCache: CachedData<OpencodeGoQuotaData> = { data: null, lastFetchTime: 0 };
-const llmapiCache: CachedData<LlmapiQuotaData> = { data: null, lastFetchTime: 0 };
+const createQuotaCacheEntry = <T>(): QuotaCacheEntry<T> => ({ promise: null, data: null, lastFetchTime: 0, failed: false, generation: 0 });
+
+const syntheticCache = createQuotaCacheEntry<SyntheticQuotaData>();
+const zaiCache = createQuotaCacheEntry<ZaiQuotaData>();
+const neuralwattCache = createQuotaCacheEntry<NeuralwattQuotaData>();
+const deepseekCache = createQuotaCacheEntry<DeepseekQuotaData>();
+const opencodeGoCache = createQuotaCacheEntry<OpencodeGoQuotaData>();
+const llmapiCache = createQuotaCacheEntry<LlmapiQuotaData>();
+
+// Coalesces concurrent requests into a single in-flight fetch and caches results (including failures)
+const getQuota = async <T>(entry: QuotaCacheEntry<T>, fetcher: (context?: ExtensionContext) => Promise<T | null>, context?: ExtensionContext): Promise<T | null> => {
+  if (entry.promise) {
+    return entry.promise;
+  }
+
+  const now = Date.now();
+  const ttl = entry.failed ? NEGATIVE_CACHE_DURATION : CACHE_DURATION;
+  if (entry.lastFetchTime && now - entry.lastFetchTime < ttl) {
+    return entry.data;
+  }
+
+  const generation = entry.generation;
+  entry.promise = (async () => {
+    const data = await fetcher(context);
+    if (entry.generation === generation) {
+      entry.data = data;
+      entry.failed = data === null;
+      entry.lastFetchTime = Date.now();
+    }
+    entry.promise = null;
+    return data;
+  })();
+
+  return entry.promise;
+};
+
+const invalidateQuota = <T>(entry: QuotaCacheEntry<T>): void => {
+  entry.generation++;
+  entry.data = null;
+  entry.lastFetchTime = 0;
+  entry.failed = false;
+};
 
 // Synthetic API types
 interface SyntheticQuotaData {
@@ -392,29 +432,9 @@ const fetchNeuralwattQuota = async (context?: ExtensionContext): Promise<Neuralw
   }
 };
 
-const getSyntheticQuota = async (context?: ExtensionContext): Promise<SyntheticQuotaData | null> => {
-  const now = Date.now();
+const getSyntheticQuota = (context?: ExtensionContext) => getQuota(syntheticCache, fetchSyntheticQuota, context);
 
-  if (syntheticCache.data && now - syntheticCache.lastFetchTime < CACHE_DURATION) {
-    return syntheticCache.data;
-  }
-
-  syntheticCache.data = await fetchSyntheticQuota(context);
-  syntheticCache.lastFetchTime = now;
-  return syntheticCache.data;
-};
-
-const getZaiQuota = async (context?: ExtensionContext): Promise<ZaiQuotaData | null> => {
-  const now = Date.now();
-
-  if (zaiCache.data && now - zaiCache.lastFetchTime < CACHE_DURATION) {
-    return zaiCache.data;
-  }
-
-  zaiCache.data = await fetchZaiQuota(context);
-  zaiCache.lastFetchTime = now;
-  return zaiCache.data;
-};
+const getZaiQuota = (context?: ExtensionContext) => getQuota(zaiCache, fetchZaiQuota, context);
 
 const fetchDeepseekBalance = async (context?: ExtensionContext): Promise<DeepseekQuotaData | null> => {
   const apiKey = getApiKey('DEEPSEEK_API_KEY', 'deepseek', context);
@@ -449,17 +469,7 @@ const fetchDeepseekBalance = async (context?: ExtensionContext): Promise<Deepsee
   }
 };
 
-const getDeepseekBalance = async (context?: ExtensionContext): Promise<DeepseekQuotaData | null> => {
-  const now = Date.now();
-
-  if (deepseekCache.data && now - deepseekCache.lastFetchTime < CACHE_DURATION) {
-    return deepseekCache.data;
-  }
-
-  deepseekCache.data = await fetchDeepseekBalance(context);
-  deepseekCache.lastFetchTime = now;
-  return deepseekCache.data;
-};
+const getDeepseekBalance = (context?: ExtensionContext) => getQuota(deepseekCache, fetchDeepseekBalance, context);
 
 const parseOpencodeGoWindow = (usageWindow: OpencodeGoUsageWindowResponse | undefined): OpencodeGoUsageWindow | null => {
   if (!usageWindow || usageWindow.percent === undefined) {
@@ -512,17 +522,7 @@ const fetchOpencodeGoQuota = async (context?: ExtensionContext): Promise<Opencod
   }
 };
 
-const getOpencodeGoQuota = async (context?: ExtensionContext): Promise<OpencodeGoQuotaData | null> => {
-  const now = Date.now();
-
-  if (opencodeGoCache.data && now - opencodeGoCache.lastFetchTime < CACHE_DURATION) {
-    return opencodeGoCache.data;
-  }
-
-  opencodeGoCache.data = await fetchOpencodeGoQuota(context);
-  opencodeGoCache.lastFetchTime = now;
-  return opencodeGoCache.data;
-};
+const getOpencodeGoQuota = (context?: ExtensionContext) => getQuota(opencodeGoCache, fetchOpencodeGoQuota, context);
 
 const fetchLlmapiQuota = async (context?: ExtensionContext): Promise<LlmapiQuotaData | null> => {
   const apiKey = getApiKey('LLMAPI_API_KEY', 'llmapi', context);
@@ -574,36 +574,16 @@ const fetchLlmapiQuota = async (context?: ExtensionContext): Promise<LlmapiQuota
   }
 };
 
-const getLlmapiQuota = async (context?: ExtensionContext): Promise<LlmapiQuotaData | null> => {
-  const now = Date.now();
+const getLlmapiQuota = (context?: ExtensionContext) => getQuota(llmapiCache, fetchLlmapiQuota, context);
 
-  if (llmapiCache.data && now - llmapiCache.lastFetchTime < CACHE_DURATION) {
-    return llmapiCache.data;
-  }
-
-  llmapiCache.data = await fetchLlmapiQuota(context);
-  llmapiCache.lastFetchTime = now;
-  return llmapiCache.data;
-};
-
-const getNeuralwattQuota = async (context?: ExtensionContext): Promise<NeuralwattQuotaData | null> => {
-  const now = Date.now();
-
-  if (neuralwattCache.data && now - neuralwattCache.lastFetchTime < CACHE_DURATION) {
-    return neuralwattCache.data;
-  }
-
-  neuralwattCache.data = await fetchNeuralwattQuota(context);
-  neuralwattCache.lastFetchTime = now;
-  return neuralwattCache.data;
-};
+const getNeuralwattQuota = (context?: ExtensionContext) => getQuota(neuralwattCache, fetchNeuralwattQuota, context);
 
 const STATUS_BAR_COMPONENT_ID = 'providers-quota-indicator';
 
 export default class ProvidersQuotaExtension implements Extension {
   static metadata = {
     name: 'Providers Quota',
-    version: '1.8.0',
+    version: '1.8.1',
     description: 'Displays API quota information for Synthetic, Z.AI, Neuralwatt, DeepSeek, OpenCode Go, and llmapi.ai providers in the task status bar',
     author: 'wladimiiir',
     iconUrl: 'https://raw.githubusercontent.com/magiksoft/aider-desk/refs/heads/main/packages/extensions/extensions/providers-quota-extension/icon.png',
@@ -667,18 +647,12 @@ export default class ProvidersQuotaExtension implements Extension {
 
   async onPromptFinished(_event: PromptFinishedEvent, context: ExtensionContext): Promise<void> {
     // Invalidate caches to ensure fresh data after prompt
-    syntheticCache.data = null;
-    syntheticCache.lastFetchTime = 0;
-    zaiCache.data = null;
-    zaiCache.lastFetchTime = 0;
-    neuralwattCache.data = null;
-    neuralwattCache.lastFetchTime = 0;
-    deepseekCache.data = null;
-    deepseekCache.lastFetchTime = 0;
-    opencodeGoCache.data = null;
-    opencodeGoCache.lastFetchTime = 0;
-    llmapiCache.data = null;
-    llmapiCache.lastFetchTime = 0;
+    invalidateQuota(syntheticCache);
+    invalidateQuota(zaiCache);
+    invalidateQuota(neuralwattCache);
+    invalidateQuota(deepseekCache);
+    invalidateQuota(opencodeGoCache);
+    invalidateQuota(llmapiCache);
 
     // Trigger UI refresh
     context.triggerUIDataRefresh(STATUS_BAR_COMPONENT_ID);
