@@ -201,6 +201,7 @@ export class Task {
   private subagentAbortControllers: Record<string, AbortController> = {};
   private tokensInfo: TokensInfoData;
   private queuedPrompts: QueuedPromptData[] = [];
+  private isDrainingQueuedPrompt = false;
   private pendingCommandImages?: string[];
   private fileWatchHandle: WatchHandle | null = null;
   private fileWatchGeneration = 0;
@@ -1037,12 +1038,12 @@ export class Task {
   }
 
   public async waitForIdle(): Promise<void> {
-    while (this.isPromptRunning() || this.hasQueuedPrompts()) {
-      if (this.agent.isRunning()) {
-        await this.waitForCurrentAgentToFinish();
-      } else {
-        await new Promise((resolve) => setTimeout(resolve, 100));
-      }
+    // Poll instead of waiting on agent-run resolvers: auxiliary agent operations like
+    // generateText also make isRunning() true but never resolve agent-run waiters, so
+    // waiting on them can hang indefinitely. The draining flag covers the gap between
+    // the current run finishing and a queued prompt starting.
+    while (this.isPromptRunning() || this.hasQueuedPrompts() || this.isDrainingQueuedPrompt) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
     }
   }
 
@@ -1228,16 +1229,24 @@ export class Task {
 
   private async runNextQueuedPrompt(): Promise<ResponseCompletedData[]> {
     if (this.queuedPrompts.length > 0) {
-      const nextPrompt = this.queuedPrompts.shift();
-      if (nextPrompt) {
-        this.addLogMessage('loading');
-        this.eventManager.sendQueuedPromptsUpdated(this.project.baseDir, this.taskId, this.queuedPrompts);
-        if (nextPrompt.customCommand) {
-          await this.runCustomCommand(nextPrompt.customCommand.name, nextPrompt.customCommand.args, nextPrompt.mode, nextPrompt.customCommand.images);
-          return [];
+      // Mark the drain synchronously before yielding so waitForIdle() never observes an
+      // idle gap between the current run finishing and the queued prompt starting
+      this.isDrainingQueuedPrompt = true;
+      try {
+        const nextPrompt = this.queuedPrompts.shift();
+        if (nextPrompt) {
+          this.addLogMessage('loading');
+          this.eventManager.sendQueuedPromptsUpdated(this.project.baseDir, this.taskId, this.queuedPrompts);
+          if (nextPrompt.customCommand) {
+            await this.runCustomCommand(nextPrompt.customCommand.name, nextPrompt.customCommand.args, nextPrompt.mode, nextPrompt.customCommand.images);
+            return [];
+          }
+          this.addUserMessage(nextPrompt.id, nextPrompt.text, undefined, nextPrompt.images);
+          // await before returning so the flag is only cleared after the drained prompt completes
+          return await this.runPrompt(nextPrompt.text, nextPrompt.mode, true, nextPrompt.id, false, nextPrompt.images);
         }
-        this.addUserMessage(nextPrompt.id, nextPrompt.text, undefined, nextPrompt.images);
-        return this.runPrompt(nextPrompt.text, nextPrompt.mode, true, nextPrompt.id, false, nextPrompt.images);
+      } finally {
+        this.isDrainingQueuedPrompt = false;
       }
     }
 

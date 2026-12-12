@@ -511,7 +511,7 @@ export const createTasksToolset = (settings: SettingsData, task: Task, profile: 
         .min(1)
         .optional()
         .describe(
-          'Optional new instructions. Omit to start a prepared task using its saved prompt or resume the existing conversation without adding a new prompt.',
+          'Optional new instructions. Omit to start a prepared task using its saved prompt or resume the existing conversation without adding a new prompt. If the task is already running, the instructions are queued and executed after the current run finishes.',
         ),
       mode: z.string().optional().describe('Optional mode to use for execution. Use only when explicitly requested by the user.'),
       autonomyMode: z
@@ -525,7 +525,7 @@ export const createTasksToolset = (settings: SettingsData, task: Task, profile: 
         .optional()
         .default(TaskExecutionMode.WaitForFinish)
         .describe(
-          'wait_for_finish (default): wait for execution to finish before returning the task state and last message. run_in_background: start execution and return immediately. This controls waiting only, not user approvals; use autonomyMode="autonomous" for unattended execution.',
+          'wait_for_finish (default): wait for execution to finish before returning the task state and last message. run_in_background: start execution and return immediately. This controls waiting only, not user approvals; use autonomyMode="autonomous" for unattended execution. If the task is already running, prompts are queued; wait_for_finish waits until the queued prompt completes, while resume waits for the current run to finish first.',
         ),
     }),
     execute: async (input, { toolCallId }) => {
@@ -556,9 +556,7 @@ export const createTasksToolset = (settings: SettingsData, task: Task, profile: 
         }
 
         await targetTask.init();
-        if (targetTask.isPromptRunning() || targetTask.task.state === DefaultTaskState.InProgress) {
-          return `Task ${taskId} is already running`;
-        }
+        const isTaskBusy = targetTask.isPromptRunning() || targetTask.task.state === DefaultTaskState.InProgress;
 
         if (prompt === undefined && (await targetTask.getContextMessages()).length === 0) {
           return `Task ${taskId} has no saved prompt or conversation to resume. Provide a prompt.`;
@@ -568,19 +566,42 @@ export const createTasksToolset = (settings: SettingsData, task: Task, profile: 
           await targetTask.saveTask({ autonomyMode });
         }
 
-        const run = prompt === undefined ? targetTask.resumeTask(mode) : targetTask.runPrompt(prompt, mode, false);
-        if (waitForFinish) {
-          await run;
+        const logBackgroundError = (error: unknown) => {
+          const errorMessage = error instanceof Error ? error.message : String(error);
+          logger.error('Error running task in background:', { taskId, error });
+          targetTask.addLogMessage('error', `Background task execution failed: ${errorMessage}`);
+        };
+
+        if (prompt === undefined) {
+          // resumeTask does not queue; wait for any current run and queued prompts to finish first
+          if (isTaskBusy) {
+            await targetTask.waitForIdle();
+          }
+          const run = targetTask.resumeTask(mode);
+          if (waitForFinish) {
+            await run;
+          } else {
+            void run.catch(logBackgroundError);
+          }
         } else {
-          void run.catch((error: unknown) => {
-            const errorMessage = error instanceof Error ? error.message : String(error);
-            logger.error('Error running task in background:', { taskId, error });
-            targetTask.addLogMessage('error', `Background task execution failed: ${errorMessage}`);
-          });
+          // Task.runPrompt queues the prompt when the task is busy
+          const run = targetTask.runPrompt(prompt, mode, false);
+          if (waitForFinish) {
+            await run;
+            if (isTaskBusy) {
+              await targetTask.waitForIdle();
+            }
+          } else {
+            void run.catch(logBackgroundError);
+          }
         }
 
         const taskState = targetTask.task.state;
-        let resultMessage = waitForFinish ? 'Task has been executed successfully' : 'Task has been started in the background';
+        let resultMessage = waitForFinish
+          ? 'Task has been executed successfully'
+          : isTaskBusy && prompt !== undefined
+            ? 'Task has been queued for execution'
+            : 'Task has been started in the background';
 
         if (waitForFinish && taskState === DefaultTaskState.Interrupted) {
           resultMessage = 'Task has been interrupted';

@@ -35,6 +35,7 @@ describe('Tasks Tools - run_prompt', () => {
     task: { state: DefaultTaskState.Todo, autonomyMode: AutonomyMode.Guided },
     init: vi.fn(),
     isPromptRunning: vi.fn(),
+    waitForIdle: vi.fn(),
     saveTask: vi.fn(),
     runPrompt: vi.fn(),
     resumeTask: vi.fn(),
@@ -56,6 +57,7 @@ describe('Tasks Tools - run_prompt', () => {
     targetTask.task = { state: DefaultTaskState.Todo, autonomyMode: AutonomyMode.Guided };
     targetTask.init.mockResolvedValue(undefined);
     targetTask.isPromptRunning.mockReturnValue(false);
+    targetTask.waitForIdle.mockResolvedValue(undefined);
     targetTask.saveTask.mockResolvedValue(undefined);
     targetTask.runPrompt.mockResolvedValue([]);
     targetTask.resumeTask.mockResolvedValue(undefined);
@@ -152,12 +154,33 @@ describe('Tasks Tools - run_prompt', () => {
     expect(targetTask.resumeTask).not.toHaveBeenCalled();
   });
 
-  it.each([true, false])('rejects running tasks (isPromptRunning: %s)', async (running) => {
+  it.each([true, false])('queues supplied prompts on running tasks and waits for completion (isPromptRunning: %s)', async (running) => {
     targetTask.isPromptRunning.mockReturnValue(running);
     targetTask.task.state = DefaultTaskState.InProgress;
-    expect(await execute({ taskId: 'target', autonomyMode: AutonomyMode.Autonomous })).toContain('already running');
-    expect(targetTask.saveTask).not.toHaveBeenCalled();
+    const result = await execute({ taskId: 'target', prompt: 'Queued', autonomyMode: AutonomyMode.Autonomous });
+    expect(targetTask.runPrompt).toHaveBeenCalledWith('Queued', undefined, false);
+    expect(targetTask.waitForIdle).toHaveBeenCalled();
     expect(targetTask.resumeTask).not.toHaveBeenCalled();
+    expect(targetTask.saveTask).toHaveBeenCalledWith({ autonomyMode: AutonomyMode.Autonomous });
+    expect(result).toMatchObject({ result: 'Task has been executed successfully' });
+  });
+
+  it('queues supplied prompts on running tasks in background mode', async () => {
+    targetTask.isPromptRunning.mockReturnValue(true);
+    const result = await execute({ taskId: 'target', prompt: 'Queued', executionMode: TaskExecutionMode.RunInBackground });
+    expect(targetTask.runPrompt).toHaveBeenCalled();
+    expect(targetTask.waitForIdle).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ result: 'Task has been queued for execution' });
+  });
+
+  it('waits for the current run to finish before resuming a running task', async () => {
+    targetTask.isPromptRunning.mockReturnValue(true);
+    targetTask.resumeTask.mockImplementation(async () => {
+      expect(targetTask.waitForIdle).toHaveBeenCalled();
+    });
+    await execute({ taskId: 'target' });
+    expect(targetTask.resumeTask).toHaveBeenCalled();
+    expect(targetTask.runPrompt).not.toHaveBeenCalled();
   });
 
   it('requires instructions when there is no saved conversation', async () => {

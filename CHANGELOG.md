@@ -14,6 +14,7 @@
 - improved input history loading by reading only the latest 100 unique, non-empty entries instead of the entire file
 - added a 'Copy Model ID' context menu item on model selector entries to copy the full provider/model id
 - fixed user-renamed worktree branch being overwritten when a task name was auto-generated from the first prompt
+- changed the task run_prompt tool to queue new instructions on already-running tasks instead of rejecting them, waiting for completion in wait_for_finish mode
 
 ## [0.95.0]
 
