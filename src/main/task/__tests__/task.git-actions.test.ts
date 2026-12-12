@@ -692,6 +692,17 @@ describe('Task - git actions', () => {
 
       expect(renameSpy).toHaveBeenCalledWith('aider-desk/task/test-task-id');
     });
+
+    it('skips renaming when the user manually renamed the worktree branch', async () => {
+      mockProject.isWorktreeSharedWithOtherTasks = vi.fn(() => false);
+      const worktreeTask = createTask('worktree', { userRenamed: true });
+      (worktreeTask as any).store.getSettings = vi.fn(() => worktreeTaskSettings);
+      const renameSpy = vi.spyOn(worktreeTask, 'renameWorktreeBranch').mockResolvedValue(undefined);
+
+      await (worktreeTask as any).renameWorktreeBranchIfNeeded();
+
+      expect(renameSpy).not.toHaveBeenCalled();
+    });
   });
 
   describe('renameGitBranch', () => {
@@ -712,6 +723,17 @@ describe('Task - git actions', () => {
 
       await expect(task.renameGitBranch('renamed-branch')).rejects.toThrow('rename failed');
       expect(reportSpy).toHaveBeenCalledWith('rename branch', error);
+    });
+
+    it('marks a worktree branch rename as user-made and persists the task', async () => {
+      const worktreeTask = createTask('worktree');
+      const saveTaskSpy = vi.spyOn(worktreeTask, 'saveTask').mockResolvedValue({} as never);
+
+      await worktreeTask.renameGitBranch('renamed-branch');
+
+      expect(mockGitManager.renameBranch).toHaveBeenCalledWith(baseDir, worktreeBranch, 'renamed-branch');
+      expect(worktreeTask.task.worktree?.userRenamed).toBe(true);
+      expect(saveTaskSpy).toHaveBeenCalledWith({ worktree: worktreeTask.task.worktree });
     });
   });
 });

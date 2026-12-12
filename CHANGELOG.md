@@ -13,6 +13,7 @@
 - fixed app shutdown hanging up to 10 seconds when a remote client (e.g. phone) kept an active connection open by closing idle connections immediately and force-closing stalled connections after a short timeout
 - improved input history loading by reading only the latest 100 unique, non-empty entries instead of the entire file
 - added a 'Copy Model ID' context menu item on model selector entries to copy the full provider/model id
+- fixed user-renamed worktree branch being overwritten when a task name was auto-generated from the first prompt
 
 ## [0.95.0]
 

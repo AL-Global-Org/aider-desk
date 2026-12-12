@@ -29,6 +29,7 @@ export const WorktreeSchema = z.object({
   branch: z.string().optional(),
   pendingRebaseFromBranch: z.string().optional(),
   prunable: z.boolean().optional(),
+  userRenamed: z.boolean().optional(),
 });
 
 export type Worktree = z.infer<typeof WorktreeSchema>;

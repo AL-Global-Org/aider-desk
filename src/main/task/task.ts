@@ -424,6 +424,11 @@ export class Task {
       return;
     }
 
+    // Don't rename a branch the user renamed manually (their name wins over the generated one)
+    if (this.task.worktree.userRenamed) {
+      return;
+    }
+
     // Don't rename a branch owned by another task sharing this worktree (e.g. parent set it)
     if (this.project.isWorktreeSharedWithOtherTasks(this.task.worktree.path, this.taskId)) {
       return;
@@ -5629,7 +5634,7 @@ ${error.stderr}`,
     await this.sendTaskGitStatusUpdated();
   }
 
-  public async renameBranch(newBranchName: string): Promise<void> {
+  public async renameBranch(newBranchName: string, byUser = false): Promise<void> {
     if (this.task.workingMode === 'worktree') {
       if (!this.task.worktree) {
         throw new Error('No worktree exists for this task');
@@ -5646,6 +5651,9 @@ ${error.stderr}`,
 
       const actualBranchName = await this.gitManager.renameBranch(this.project.baseDir, oldBranchName, newBranchName);
       this.task.worktree.branch = actualBranchName;
+      if (byUser) {
+        this.task.worktree.userRenamed = true;
+      }
       await this.saveTask({ worktree: this.task.worktree });
       void this.sendTaskGitStatusUpdated();
     } else {
@@ -5753,7 +5761,7 @@ ${error.stderr}`,
   }
 
   public async renameGitBranch(newBranchName: string): Promise<void> {
-    await this.runGitAction('rename branch', () => this.renameBranch(newBranchName));
+    await this.runGitAction('rename branch', () => this.renameBranch(newBranchName, true));
   }
 
   public async renameWorktreeBranch(newBranchName: string): Promise<void> {
