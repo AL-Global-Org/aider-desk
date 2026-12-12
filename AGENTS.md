@@ -8,6 +8,9 @@ This file provides guidance to AiderDesk when working with code in this reposito
 - `npm run dev` - Run in development mode with hot reload
 - `npm run dev:no-hmr` - Run in development mode without hot module replacement
 
+### Validation
+- `npm run validate` - Run everything in parallel: lint, type checks, all tests and locale validation. Recommended before finishing a change.
+
 ### Type Checking
 - `npm run typecheck` - Run all TypeScript type checks
 - `npm run typecheck:node` - Type check main process files (tsconfig.node.json)
