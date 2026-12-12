@@ -10,6 +10,7 @@
 - updated Electron to 45.7.0
 - added persistent, collapsible project tab groups with custom colors
 - fixed user prompt appearing after all agent steps when opening a task that another agent created and ran in the background, and stopped buffering messages for tasks that were never opened
+- fixed app shutdown hanging up to 10 seconds when a remote client (e.g. phone) kept an active connection open by closing idle connections immediately and force-closing stalled connections after a short timeout
 
 ## [0.95.0]
 

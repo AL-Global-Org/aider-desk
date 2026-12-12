@@ -59,6 +59,7 @@ const readonlyEventTypes = new Set<string>(READONLY_EVENT_TYPES);
 
 export class ConnectorManager {
   private io: Server | null = null;
+  private httpServer: HttpServer | null = null;
   private connectors: Connector[] = [];
 
   constructor(
@@ -76,6 +77,7 @@ export class ConnectorManager {
   }
 
   public init(httpServer: HttpServer): void {
+    this.httpServer = httpServer;
     this.io = new Server(httpServer, {
       cors: {
         origin: createCorsOriginValidator(this.store),
@@ -159,8 +161,27 @@ export class ConnectorManager {
 
   public async close() {
     logger.info('Closing Socket.IO server');
+    this.httpServer?.closeIdleConnections();
     this.connectors.forEach((connector) => connector.socket.disconnect());
-    await this.io?.close();
+    if (!this.io) {
+      return;
+    }
+    this.io.disconnectSockets(true);
+
+    const closeTimeoutMs = 2000;
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    const timedOut = new Promise<boolean>((resolve) => {
+      timeoutId = setTimeout(() => resolve(false), closeTimeoutMs);
+    });
+    try {
+      const closedInTime = await Promise.race([this.io.close().then(() => true), timedOut]);
+      if (!closedInTime) {
+        logger.warn('Socket.IO server did not close within timeout; forcing connection close', { closeTimeoutMs });
+        this.httpServer?.closeAllConnections();
+      }
+    } finally {
+      clearTimeout(timeoutId);
+    }
   }
 
   private processMessage = (socket: Socket, message: Message) => {
