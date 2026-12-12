@@ -36,6 +36,7 @@ import { AIDER_DESK_TASKS_DIR, AIDER_DESK_WATCH_FILES_LOCK, DISABLE_RECOVERY } f
 import { PythonDependenciesInstaller } from '@/python-dependencies-installer';
 import { determineMainModel } from '@/utils';
 import { FileWatcherManager } from '@/file-watcher-manager';
+import { readInputHistory } from '@/project/input-history';
 
 export class Project {
   private readonly fileWatcherManager: FileWatcherManager;
@@ -467,32 +468,7 @@ export class Project {
         return [];
       }
 
-      const content = await fs.readFile(historyPath, 'utf8');
-
-      if (!content) {
-        return [];
-      }
-
-      const history: string[] = [];
-      const lines = content.split('\n');
-      let currentInput = '';
-
-      for (const line of lines) {
-        if (line.startsWith('# ')) {
-          if (currentInput) {
-            history.push(currentInput.trim());
-            currentInput = '';
-          }
-        } else if (line.startsWith('+')) {
-          currentInput += line.substring(1) + '\n';
-        }
-      }
-
-      if (currentInput) {
-        history.push(currentInput.trim());
-      }
-
-      return history.reverse();
+      return await readInputHistory(historyPath);
     } catch (error) {
       logger.error('Failed to load input history:', { error });
       return [];
