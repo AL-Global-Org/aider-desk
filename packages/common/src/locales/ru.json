@@ -2222,7 +2222,8 @@
     "closeAllTabs": "Закрыть все вкладки",
     "openProjectFolder": "Открыть папку проекта",
     "openInNewWindow": "Открыть в новом окне",
-    "copyLink": "Копировать ссылку"
+    "copyLink": "Копировать ссылку",
+      "copyModelId": "Копировать ID модели"
   },
   "menu": {
     "file": {

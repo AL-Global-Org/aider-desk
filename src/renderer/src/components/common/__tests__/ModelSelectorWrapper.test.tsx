@@ -19,6 +19,9 @@ vi.mock('@/contexts/ModelProviderContext', () => ({
 vi.mock('@/contexts/ApiContext', () => ({
   useApi: () => globalMockApi,
 }));
+vi.mock('@/contexts/ContextMenuContext', () => ({
+  useContextMenu: () => ({ showMenu: vi.fn(), hideMenu: vi.fn() }),
+}));
 
 const openSelector = () => fireEvent.click(screen.getAllByRole('button')[0]);
 const removeFavorite = () => fireEvent.click(screen.getByTitle('modelSelector.removePreferred'));

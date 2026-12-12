@@ -8,6 +8,8 @@ import { Model, ProviderProfile } from '@common/types';
 import { getProviderModelId } from '@common/agent';
 import { extractProviderModel } from '@common/utils';
 
+import { useApi } from '@/contexts/ApiContext';
+import { MenuOption, useContextMenu } from '@/contexts/ContextMenuContext';
 import { useClickOutside } from '@/hooks/useClickOutside';
 import { useDropdownState } from '@/hooks/useDropdownState';
 import { KeyboardKeys } from '@/constants/keyboardKeys';
@@ -52,6 +54,8 @@ export const ModelSelector = forwardRef<ModelSelectorRef, Props>(
     ref,
   ) => {
     const { t } = useTranslation();
+    const api = useApi();
+    const { showMenu } = useContextMenu();
     const modelSelectorRef = useRef<HTMLDivElement>(null);
     const popupRef = useRef<HTMLDivElement>(null);
     const highlightedModelRef = useRef<HTMLDivElement>(null);
@@ -194,6 +198,20 @@ export const ModelSelector = forwardRef<ModelSelectorRef, Props>(
         removePreferredModel?.(fullModelId);
       };
 
+      const handleContextMenu = (e: MouseEvent<HTMLDivElement>) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const options: MenuOption[] = [
+          {
+            label: t('contextMenu.copyModelId'),
+            action: () => {
+              api.writeToClipboard(fullModelId);
+            },
+          },
+        ];
+        showMenu(e.clientX, e.clientY, options, e.target as Element);
+      };
+
       const providerId = isPreferred ? extractProviderModel(fullModelId)[0] : model.providerId;
       const modelIdPart = isPreferred ? extractProviderModel(fullModelId)[1] : model.id;
       const providerName = getProviderName(providerId);
@@ -202,6 +220,7 @@ export const ModelSelector = forwardRef<ModelSelectorRef, Props>(
         <div
           key={fullModelId}
           ref={index === state.highlightedModelIndex ? highlightedModelRef : undefined}
+          onContextMenu={handleContextMenu}
           className={`flex items-center w-full hover:bg-bg-tertiary transition-colors duration-200 ${index === state.highlightedModelIndex ? 'bg-bg-tertiary' : 'text-text-tertiary'}`}
         >
           <button

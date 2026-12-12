@@ -2222,7 +2222,8 @@
     "closeAllTabs": "Close all tabs",
     "openProjectFolder": "Open project folder",
     "openInNewWindow": "Open in new window",
-    "copyLink": "Copy Link"
+    "copyLink": "Copy Link",
+      "copyModelId": "Copy Model ID"
   },
   "menu": {
     "file": {

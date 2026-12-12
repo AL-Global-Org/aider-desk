@@ -2222,7 +2222,8 @@
     "closeAllTabs": "Cerrar todas las pestañas",
     "openProjectFolder": "Abrir carpeta del proyecto",
     "openInNewWindow": "Abrir en ventana nueva",
-    "copyLink": "Copiar enlace"
+    "copyLink": "Copiar enlace",
+      "copyModelId": "Copiar ID de modelo"
   },
   "menu": {
     "file": {
