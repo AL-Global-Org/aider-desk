@@ -357,11 +357,10 @@ export const Onboarding = () => {
         return (
           <div className="space-y-4">
             <StepHeading title={t('onboarding.complete.title')} subtitle={t('onboarding.complete.description')} />
-            <p className="text-text-tertiary text-sm">{t('onboarding.complete.ready')}</p>
-            <div className="p-3 bg-success-subtle rounded-lg border border-success-emphasis">
-              <p className="text-xs text-success-light">
-                {t('onboarding.complete.mode', { mode: selectedPath === 'aider' ? t('onboarding.complete.modeCode') : t('onboarding.complete.modeAgent') })}
-              </p>
+            <div className="p-3 bg-bg-secondary rounded-lg border border-border-default space-y-2">
+              <Checkbox label={t('onboarding.complete.telemetry.enabledLabel')} checked={telemetryConsent} onChange={setTelemetryConsent} size="md" />
+              <p className="text-xs text-text-tertiary">{t('onboarding.complete.telemetry.description')}</p>
+              <p className="text-xs text-text-tertiary">{t('onboarding.complete.telemetry.funnelNote')}</p>
             </div>
             <div className="space-y-3 pt-2">
               <div>
@@ -374,20 +373,28 @@ export const Onboarding = () => {
                   <p className="text-xs text-text-tertiary mt-1">{t('onboarding.complete.general.description')}</p>
                 </div>
                 <div className="p-3 bg-bg-secondary rounded-lg border border-border-default">
+                  <span className="text-xs font-medium text-text-primary">{t('onboarding.complete.tasks.title')}</span>
+                  <p className="text-xs text-text-tertiary mt-1">{t('onboarding.complete.tasks.description')}</p>
+                </div>
+                <div className="p-3 bg-bg-secondary rounded-lg border border-border-default">
+                  <span className="text-xs font-medium text-text-primary">{t('onboarding.complete.memory.title')}</span>
+                  <p className="text-xs text-text-tertiary mt-1">{t('onboarding.complete.memory.description')}</p>
+                </div>
+                <div className="p-3 bg-bg-secondary rounded-lg border border-border-default">
                   <span className="text-xs font-medium text-text-primary">{t('onboarding.complete.mcp.title')}</span>
                   <p className="text-xs text-text-tertiary mt-1">{t('onboarding.complete.mcp.description')}</p>
                 </div>
                 <div className="p-3 bg-bg-secondary rounded-lg border border-border-default">
-                  <span className="text-xs font-medium text-text-primary">{t('onboarding.complete.tasks.title')}</span>
-                  <p className="text-xs text-text-tertiary mt-1">{t('onboarding.complete.tasks.description')}</p>
+                  <span className="text-xs font-medium text-text-primary">{t('onboarding.complete.voice.title')}</span>
+                  <p className="text-xs text-text-tertiary mt-1">{t('onboarding.complete.voice.description')}</p>
+                </div>
+                <div className="p-3 bg-bg-secondary rounded-lg border border-border-default">
+                  <span className="text-xs font-medium text-text-primary">{t('onboarding.complete.usage.title')}</span>
+                  <p className="text-xs text-text-tertiary mt-1">{t('onboarding.complete.usage.description')}</p>
                 </div>
               </div>
             </div>
-            <div className="p-3 bg-bg-secondary rounded-lg border border-border-default space-y-2">
-              <Checkbox label={t('onboarding.complete.telemetry.enabledLabel')} checked={telemetryConsent} onChange={setTelemetryConsent} size="md" />
-              <p className="text-xs text-text-tertiary">{t('onboarding.complete.telemetry.description')}</p>
-              <p className="text-xs text-text-tertiary">{t('onboarding.complete.telemetry.funnelNote')}</p>
-            </div>
+            <p className="text-text-tertiary text-sm text-center pt-4">{t('onboarding.complete.ready')}</p>
           </div>
         );
       default:

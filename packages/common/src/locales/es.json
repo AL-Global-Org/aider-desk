@@ -290,9 +290,6 @@
       "description": "¡Felicitaciones! Configuraste AiderDesk correctamente. Ya puedes guiar el desarrollo asistido por IA con total transparencia y control.",
       "ready": "Haz clic en 'Finalizar configuración' para empezar a programar.",
       "success": "¡Configuración inicial completada! Te damos la bienvenida a AiderDesk.",
-      "mode": "Las tareas nuevas empezarán en modo {{mode}}; puedes cambiarlo cuando quieras en Configuración → General.",
-      "modeAgent": "Agente",
-      "modeCode": "Código",
       "customizeTitle": "Haz tuyo AiderDesk",
       "customizeDescription": "Hay más para explorar; algunos lugares que vale la pena mirar:",
       "general": {
@@ -300,12 +297,24 @@
         "description": "Apariencia, idioma, modo predeterminado y comportamiento al iniciar"
       },
       "mcp": {
-        "title": "Configuración → MCP",
+        "title": "Configuración → Servidores MCP",
         "description": "Conecta servidores MCP para darle más herramientas al agente"
       },
       "tasks": {
         "title": "Configuración → Tareas",
         "description": "Comportamiento de las tareas, automatización y estados inteligentes"
+      },
+      "memory": {
+        "title": "Configuración → Memoria",
+        "description": "Controla lo que el agente recuerda entre tareas y proyectos"
+      },
+      "voice": {
+        "title": "Configuración → Voz",
+        "description": "Dictado por voz y entrada de voz para tus prompts"
+      },
+      "usage": {
+        "title": "Panel de uso",
+        "description": "Supervisa el uso de tokens y los costos por tarea y modelo"
       },
       "telemetry": {
         "enabledLabel": "Ayuda a mejorar AiderDesk con datos de uso anónimos",

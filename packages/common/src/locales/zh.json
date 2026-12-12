@@ -290,9 +290,6 @@
       "description": "恭喜！您已成功设置 AiderDesk。现在您可以以完全透明和可控的方式驾驭 AI 辅助开发。",
       "ready": "点击'完成设置'开始您的编程之旅。",
       "success": "引导完成成功！欢迎使用 AiderDesk。",
-      "mode": "新任务将以 {{mode}} 模式开始——您可以随时在“设置 → 常规”中更改。",
-      "modeAgent": "Agent",
-      "modeCode": "Code",
       "customizeTitle": "定制你的 AiderDesk",
       "customizeDescription": "还有更多可探索的设置——推荐看看这几处：",
       "general": {
@@ -300,12 +297,24 @@
         "description": "外观、语言、默认模式和启动行为"
       },
       "mcp": {
-        "title": "设置 → MCP",
+        "title": "设置 → MCP 服务器",
         "description": "连接 MCP 服务器，为 Agent 提供更多工具"
       },
       "tasks": {
         "title": "设置 → 任务",
         "description": "任务行为、自动化和智能状态"
+      },
+      "memory": {
+        "title": "设置 → 记忆",
+        "description": "管理代理在任务和项目中记住的内容"
+      },
+      "voice": {
+        "title": "设置 → 语音",
+        "description": "提示词的语音听写和语音输入"
+      },
+      "usage": {
+        "title": "使用情况",
+        "description": "跟踪各任务和模型的 token 用量与费用"
       },
       "telemetry": {
         "enabledLabel": "通过匿名使用数据帮助改进 AiderDesk",

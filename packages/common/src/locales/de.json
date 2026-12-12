@@ -290,9 +290,6 @@
       "description": "Herzlichen Glückwunsch! Sie haben AiderDesk erfolgreich eingerichtet. Sie sind jetzt bereit, KI-unterstützte Entwicklung mit voller Transparenz und Kontrolle zu steuern.",
       "ready": "Klicken Sie auf 'Einrichtung abschließen', um Ihre Coding-Reise zu beginnen.",
       "success": "Onboarding erfolgreich abgeschlossen! Willkommen bei AiderDesk.",
-      "mode": "Neue Aufgaben starten im {{mode}}-Modus — Sie können dies jederzeit in Einstellungen → Allgemein ändern.",
-      "modeAgent": "Agent",
-      "modeCode": "Code",
       "customizeTitle": "Machen Sie AiderDesk zu Ihrem",
       "customizeDescription": "Es gibt mehr zu entdecken — ein paar Orte, die einen Blick wert sind:",
       "general": {
@@ -300,12 +297,24 @@
         "description": "Darstellung, Sprache, Standardmodus und Startverhalten"
       },
       "mcp": {
-        "title": "Einstellungen → MCP",
+        "title": "Einstellungen → MCP-Server",
         "description": "Verbinden Sie MCP-Server, um dem Agenten mehr Werkzeuge zu geben"
       },
       "tasks": {
         "title": "Einstellungen → Aufgaben",
         "description": "Aufgabenverhalten, Automatisierung und intelligente Status"
+      },
+      "memory": {
+        "title": "Einstellungen → Gedächtnis",
+        "description": "Steuere, woran sich der Agent über Aufgaben und Projekte hinweg erinnert"
+      },
+      "voice": {
+        "title": "Einstellungen → Sprache",
+        "description": "Sprachdiktat und Spracheingabe für deine Prompts"
+      },
+      "usage": {
+        "title": "Nutzungs-Dashboard",
+        "description": "Token-Nutzung und Kosten über Aufgaben und Modelle hinweg verfolgen"
       },
       "telemetry": {
         "enabledLabel": "Hilf mit, AiderDesk mit anonymen Nutzungsdaten zu verbessern",
