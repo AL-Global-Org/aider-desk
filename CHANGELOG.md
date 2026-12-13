@@ -21,6 +21,7 @@
 - added triggerCommandsRefresh() to the Extension API
 - fixed extension install errors hiding the real npm output by capturing it, logging it and including it in the error message
 - improved question prompt by showing answers in a single column when they are long, numerous, or on small devices
+- improved chat rendering performance by mounting collapsed message group content lazily on first expand
 
 ## [0.95.0]
 

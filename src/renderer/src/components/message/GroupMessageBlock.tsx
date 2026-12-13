@@ -209,6 +209,7 @@ const GroupMessageBlockComponent = ({
         chevronPosition="right"
         noMaxHeight={true}
         showCollapseButton={true}
+        lazyMount={true}
         isOpen={isOpen}
         scrollToVisibleWhenExpanded={true}
         onOpenChange={setIsOpen}

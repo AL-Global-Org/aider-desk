@@ -1,4 +1,4 @@
-import { ReactNode, useEffect, useRef, useState, Activity } from 'react';
+import { ReactNode, startTransition, useEffect, useRef, useState, Activity } from 'react';
 import { FaChevronDown } from 'react-icons/fa';
 import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
@@ -16,6 +16,7 @@ type Props = {
   noMaxHeight?: boolean;
   scrollToVisibleWhenExpanded?: boolean;
   showCollapseButton?: boolean;
+  lazyMount?: boolean;
 };
 
 export const Accordion = ({
@@ -30,11 +31,20 @@ export const Accordion = ({
   noMaxHeight = false,
   scrollToVisibleWhenExpanded = false,
   showCollapseButton = false,
+  lazyMount = false,
 }: Props) => {
   const { t } = useTranslation();
   const [uncontrolledIsOpen, setUncontrolledIsOpen] = useState(defaultOpen);
   const isOpen = controlledIsOpen !== undefined ? controlledIsOpen : uncontrolledIsOpen;
+  const [hasOpened, setHasOpened] = useState(isOpen);
+  const shouldMount = !lazyMount || hasOpened;
   const contentRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (isOpen && !hasOpened) {
+      startTransition(() => setHasOpened(true));
+    }
+  }, [isOpen, hasOpened]);
 
   const handleOpenChange = () => {
     if (onOpenChange) {
@@ -45,7 +55,7 @@ export const Accordion = ({
   };
 
   useEffect(() => {
-    if (isOpen && scrollToVisibleWhenExpanded && contentRef.current) {
+    if (isOpen && shouldMount && scrollToVisibleWhenExpanded && contentRef.current) {
       requestIdleCallback(() => {
         contentRef.current?.scrollIntoView({
           behavior: 'smooth',
@@ -53,7 +63,7 @@ export const Accordion = ({
         });
       });
     }
-  }, [isOpen, scrollToVisibleWhenExpanded]);
+  }, [isOpen, shouldMount, scrollToVisibleWhenExpanded]);
 
   const chevron = (
     <FaChevronDown className={clsx('w-3 h-3 transition-transform duration-200', isOpen ? 'rotate-0' : '-rotate-90', chevronPosition === 'right' && 'ml-1')} />
@@ -90,20 +100,22 @@ export const Accordion = ({
             : 'max-h-0 opacity-0',
         )}
       >
-        <Activity mode={isOpen ? 'visible' : 'hidden'}>
-          {children}
-          {showCollapseButton && isOpen && (
-            <div className="my-2 flex justify-center">
-              <button
-                onClick={handleOpenChange}
-                className="flex items-center gap-1.5 px-2 py-1 bg-bg-tertiary-strong hover:bg-bg-fourth rounded opacity-80 hover:opacity-100 transition-colors text-xs"
-              >
-                <FaChevronDown className="w-2 h-2 rotate-180" />
-                {t('common.close')}
-              </button>
-            </div>
-          )}
-        </Activity>
+        {shouldMount && (
+          <Activity mode={isOpen ? 'visible' : 'hidden'}>
+            {children}
+            {showCollapseButton && isOpen && (
+              <div className="my-2 flex justify-center">
+                <button
+                  onClick={handleOpenChange}
+                  className="flex items-center gap-1.5 px-2 py-1 bg-bg-tertiary-strong hover:bg-bg-fourth rounded opacity-80 hover:opacity-100 transition-colors text-xs"
+                >
+                  <FaChevronDown className="w-2 h-2 rotate-180" />
+                  {t('common.close')}
+                </button>
+              </div>
+            )}
+          </Activity>
+        )}
       </div>
     </div>
   );

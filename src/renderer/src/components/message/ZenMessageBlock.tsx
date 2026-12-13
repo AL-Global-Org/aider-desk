@@ -166,6 +166,7 @@ export const ZenMessageBlock = ({ message, ...messageProps }: Props) => {
             onOpenChange={setIsOpen}
             chevronPosition="right"
             showCollapseButton={true}
+            lazyMount={true}
             noMaxHeight={true}
             buttonClassName="p-0 py-1.5 text-left text-text-muted-light hover:bg-transparent hover:text-text-primary focus-visible:outline focus-visible:outline-1 focus-visible:outline-text-primary"
           >
