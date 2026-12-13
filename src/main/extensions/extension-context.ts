@@ -194,6 +194,14 @@ export class ExtensionContextImpl implements ExtensionContext {
     });
   }
 
+  triggerCommandsRefresh(): void {
+    if (!this.project || !this.eventManager) {
+      logger.warn(`[Extension:${this.extensionName}] triggerCommandsRefresh unavailable: missing project or event manager`);
+      return;
+    }
+    this.eventManager.sendCommandsUpdated(this.project.getCustomCommandManager().getAllCommands());
+  }
+
   triggerTaskStatesRefresh(): void {
     this.eventManager?.sendExtensionUIRefresh({ projectDir: this.project?.baseDir, reloadTaskStates: true });
   }

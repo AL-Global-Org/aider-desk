@@ -1858,6 +1858,14 @@ export interface ExtensionContext {
   triggerTaskStatesRefresh(): void;
 
   /**
+   * Notify the UI that this extension's commands have changed (e.g. commands derived from
+   * files were added, removed, or modified). Re-assembles the project's command list
+   * (extension + custom commands) and broadcasts it to the renderer.
+   * No-op if the project or EventManager is not available.
+   */
+  triggerCommandsRefresh(): void;
+
+  /**
    * Open a URL in the specified target.
    * - 'external': Opens in the system's default browser via `shell.openExternal`.
    * - 'window': Opens in a new Electron BrowserWindow (in Node/Docker environments, falls back to external).
