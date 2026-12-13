@@ -2,23 +2,23 @@
 
 ## [UNRELEASED]
 
-- fixed AI_MissingToolResultsError after smart compaction by placing the compacted-edits note after the assistant step's tool results so non-edit tool calls stay adjacent to their results
-- fixed git branch info being lost after a task was auto-unloaded by keeping git state tied to the component lifecycle and skipping tasks from other open projects during inactivity unload
+- fixed AI_MissingToolResultsError after smart compaction
+- fixed git branch info being lost after a task was auto-unloaded
 - added task context search endpoint and delegation parameters to create task API
-- extended the MCP server (0.3.0) with multi-project support, task delegation (create task with prompt, agent profile, model and background execution), task search, get task message, delete/interrupt/answer tools and agent profile listing
-- extended the CLI with task management commands (aiderdesk tasks list/get/search/delete, interrupt, answer, context add/drop/list), run --project-dir and run --background options, and agent-friendly help with examples
+- extended the MCP server (0.3.0) with multi-project support, task delegation, search, delete/interrupt/answer tools and agent profile listing
+- added CLI task management commands with --project-dir and --background run options
 - updated Electron to 45.7.0
 - added persistent, collapsible project tab groups with custom colors
-- fixed user prompt appearing after all agent steps when opening a task that another agent created and ran in the background, and stopped buffering messages for tasks that were never opened
-- fixed app shutdown hanging up to 10 seconds when a remote client (e.g. phone) kept an active connection open by closing idle connections immediately and force-closing stalled connections after a short timeout
-- improved input history loading by reading only the latest 100 unique, non-empty entries instead of the entire file
-- added a 'Copy Model ID' context menu item on model selector entries to copy the full provider/model id
-- fixed user-renamed worktree branch being overwritten when a task name was auto-generated from the first prompt
-- changed the task run_prompt tool to queue new instructions on already-running tasks instead of rejecting them, waiting for completion in wait_for_finish mode
-- updated prompt execution to return ordered messages, including tool calls and results
-- added Skills over MCP support: skills served by MCP servers declaring the skills extension are discovered and merged into the agent skill set, activated with origin-bound approval and SHA-256 manifest verification, with supporting files read through the activate_skill tool
-- reworked the MCP servers settings view with Config/Tools/Skills tabs showing tools and skills counts, inline server configuration editing and OAuth auth controls on the Config tab, and removed the separate edit mode
-- added triggerCommandsRefresh() to the extension context so extensions can notify the app when their commands change (e.g. commands derived from watched files)
+- fixed user prompt appearing late when opening a task created and run by another agent
+- fixed app shutdown hanging when remote clients kept connections open
+- improved input history loading to read only the latest 100 unique entries
+- added 'Copy Model ID' context menu item to the model selector
+- fixed user-renamed worktree branch being overwritten by auto-generated task name
+- changed run_prompt tool to queue new instructions on running tasks instead of rejecting them
+- updated prompt execution API to return ordered messages, including tool calls and results
+- added Skills over MCP support with discovery, origin-bound approval and manifest verification
+- reworked MCP servers settings view with Config/Tools/Skills tabs, inline editing and OAuth controls
+- added triggerCommandsRefresh() to the Extension API
 
 ## [0.95.0]
 
