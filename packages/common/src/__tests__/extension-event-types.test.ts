@@ -75,11 +75,9 @@ describe('Event Payload Interfaces', () => {
       expect(event.blocked).toBe(true);
     });
 
-    it('PromptFinishedEvent should have responses field', () => {
-      const event: PromptFinishedEvent = {
-        responses: [] as ResponseCompletedData[],
-      };
-      expect(event).toHaveProperty('responses');
+    it('PromptFinishedEvent should have messages field', () => {
+      const event: PromptFinishedEvent = { messages: [] };
+      expect(event).toHaveProperty('messages');
     });
   });
 
@@ -647,14 +645,14 @@ describe('Event Modification Pattern', () => {
     expect(result?.prompt).toBe('test [modified]');
   });
 
-  it('event handlers can modify responses in PromptFinishedEvent', async () => {
+  it('event handlers can modify messages in PromptFinishedEvent', async () => {
     const extension: Extension = {
       async onPromptFinished(event) {
-        return { responses: [...event.responses, {} as ResponseCompletedData] };
+        return { messages: [...event.messages, { id: 'reply', role: 'assistant' as const, content: 'Modified' }] };
       },
     };
-    const result = await extension.onPromptFinished!({ responses: [] }, mockContext);
-    expect(result?.responses).toHaveLength(1);
+    const result = await extension.onPromptFinished!({ messages: [] }, mockContext);
+    expect(result?.messages).toHaveLength(1);
   });
 
   it('event handlers can modify tool result in ToolFinishedEvent', async () => {

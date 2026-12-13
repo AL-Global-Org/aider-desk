@@ -62,7 +62,7 @@ describe('SoundNotificationExtension', () => {
 
   it('plays independent custom sounds for task completion and questions', async () => {
     const extension = new SoundNotificationExtension();
-    await extension.onPromptFinished({ responses: [] }, context);
+    await extension.onPromptFinished({ messages: [] }, context);
     await extension.onQuestionAsked(questionEvent, context);
     expect(playAudio).toHaveBeenNthCalledWith(1, '/audio/finished.wav');
     expect(playAudio).toHaveBeenNthCalledWith(2, '/audio/question.mp3');
@@ -75,7 +75,7 @@ describe('SoundNotificationExtension', () => {
         agentFinished: { pack: 'peasant', sound: 'PeasantJobDone' },
       }),
     );
-    await new SoundNotificationExtension().onPromptFinished({ responses: [] }, context);
+    await new SoundNotificationExtension().onPromptFinished({ messages: [] }, context);
     expect(playAudio).toHaveBeenCalledWith(expect.stringContaining('PeasantJobDone.wav'));
     expect(validateAudioPath).not.toHaveBeenCalled();
   });
@@ -91,7 +91,7 @@ describe('SoundNotificationExtension', () => {
         agentFinished: { ...customConfig.agentFinished, filePath: '' },
       }),
     );
-    await new SoundNotificationExtension().onPromptFinished({ responses: [] }, context);
+    await new SoundNotificationExtension().onPromptFinished({ messages: [] }, context);
     expect(playAudio).not.toHaveBeenCalled();
   });
 
@@ -147,7 +147,7 @@ describe('SoundNotificationExtension', () => {
     vi.mocked(validateAudioPath).mockImplementation(() => {
       throw new Error('Missing file');
     });
-    await new SoundNotificationExtension().onPromptFinished({ responses: [] }, context);
+    await new SoundNotificationExtension().onPromptFinished({ messages: [] }, context);
     expect(context.log).toHaveBeenCalledWith(expect.stringContaining('Missing file'), 'error');
     expect(playAudio).not.toHaveBeenCalled();
   });

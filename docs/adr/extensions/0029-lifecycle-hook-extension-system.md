@@ -51,6 +51,16 @@ Migration is required for existing handlers that relied on the old semantics: mo
 
 Migration is required for existing `onAgentStepFinished` handlers that assume `event.stepResult` is always defined: guard against `event.error` / `!event.stepResult` before dereferencing `event.stepResult`. There is no legacy dispatch mode; this breaking change and migration must be called out when released.
 
+### Prompt result and completion hook amendment (2026-12-13)
+
+This amendment approves a breaking change to `TaskContext` and `PromptFinishedEvent`. Aider completion records cannot represent an agent's structured tool calls and results. Rather than discard them or expose different result types by mode, both modes now return ordered context messages for the invocation.
+
+- `TaskContext.runPrompt` changes from `Promise<void>` and `TaskContext.runPromptInAgent` from `Promise<ResponseCompletedData[]>` to `Promise<ContextMessage[]>`. Results exclude subsequently drained prompts. A submission that only queues a prompt returns `[]`.
+- `onPromptFinished` receives `messages: ContextMessage[]` instead of `responses: ResponseCompletedData[]`. Migrate both reads (`event.messages`) and overrides (`return { messages }`). There is no legacy alias: returning `{ responses }` no longer changes the result. Inspect `role` and structured `content` rather than assuming every entry is an assistant reply.
+- `onAiderPromptFinished` retains `responses: ResponseCompletedData[]` for extensions that need raw Aider records before conversion. Filtering provider metadata and inline user images for REST/MCP happens after extension dispatch, not in the hook contract.
+
+The release notes must call out this migration. The additive-only policy remains in effect for other changes.
+
 ## Rationale
 
 A documented, typed hook interface keeps the core unaware of specific extensions while guaranteeing (via structured dispatch results) that extension verdicts actually gate behavior. Isolated loading/registration confines failures, and the published types make third-party development stable across releases.

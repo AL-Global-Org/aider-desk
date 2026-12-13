@@ -15,17 +15,7 @@ import {
   TASKS_TOOL_SEARCH_TASK,
   TOOL_GROUP_NAME_SEPARATOR,
 } from '@common/tools';
-import {
-  AgentProfile,
-  AutonomyMode,
-  ContextMessage,
-  DefaultTaskState,
-  PromptContext,
-  SettingsData,
-  TaskData,
-  TaskExecutionMode,
-  ToolApprovalState,
-} from '@common/types';
+import { AgentProfile, AutonomyMode, DefaultTaskState, PromptContext, SettingsData, TaskData, TaskExecutionMode, ToolApprovalState } from '@common/types';
 import { fileExists, isUuid } from '@common/utils';
 
 import { ApprovalManager } from './approval-manager';
@@ -36,16 +26,9 @@ import logger from '@/logger';
 import { isAbortError } from '@/utils/errors';
 import { deriveDirName } from '@/utils';
 import { Task } from '@/task';
+import { stripContentProviderOptions } from '@/utils/context-message';
 
 const taskDateSchema = z.string().refine((value) => !Number.isNaN(Date.parse(value)), 'Must be a valid date or ISO 8601 timestamp');
-
-const stripProviderOptions = (content: ContextMessage['content']): ContextMessage['content'] =>
-  typeof content === 'string'
-    ? content
-    : content.map((part) => {
-        const { providerOptions, ...rest } = part as typeof part & { providerOptions?: unknown };
-        return providerOptions === undefined ? part : (rest as typeof part);
-      });
 
 const listTasksInputSchema = z
   .object({
@@ -306,7 +289,7 @@ export const createTasksToolset = (settings: SettingsData, task: Task, profile: 
           index: actualIndex,
           originalIndex: messageIndex,
           role: message.role,
-          content: typeof message.content === 'string' ? message.content : JSON.stringify(stripProviderOptions(message.content)),
+          content: typeof message.content === 'string' ? message.content : JSON.stringify(stripContentProviderOptions(message.content)),
           usageReport: message.usageReport,
         };
       } catch (error) {
@@ -458,7 +441,7 @@ export const createTasksToolset = (settings: SettingsData, task: Task, profile: 
                 : 'Task created successfully',
           ...(executionMode === TaskExecutionMode.WaitForFinish &&
             lastContextMessage && {
-              lastMessage: { ...lastContextMessage, content: stripProviderOptions(lastContextMessage.content) },
+              lastMessage: { ...lastContextMessage, content: stripContentProviderOptions(lastContextMessage.content) },
             }),
         };
       } catch (error) {
@@ -617,7 +600,7 @@ export const createTasksToolset = (settings: SettingsData, task: Task, profile: 
           result: resultMessage,
           state: taskState,
           ...(lastContextMessage && {
-            lastMessage: { ...lastContextMessage, content: stripProviderOptions(lastContextMessage.content) },
+            lastMessage: { ...lastContextMessage, content: stripContentProviderOptions(lastContextMessage.content) },
           }),
         };
       } catch (error) {

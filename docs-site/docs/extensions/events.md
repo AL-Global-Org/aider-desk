@@ -166,11 +166,11 @@ interface PromptStartedEvent {
 ```
 
 ### PromptFinishedEvent
-Called when prompt processing finishes.
+Called when prompt processing finishes. `messages` contains this run’s context messages, including tool calls and results. Use `onAiderPromptFinished` for raw Aider responses.
 
 ```typescript
 interface PromptFinishedEvent {
-  responses: ResponseCompletedData[];
+  messages: ContextMessage[];
 }
 ```
 

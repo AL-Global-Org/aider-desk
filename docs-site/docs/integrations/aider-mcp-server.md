@@ -68,7 +68,7 @@ The server exposes these tools to MCP clients:
 ### Task Management
 
 - `list_tasks`: List tasks in the project, sorted by most recently updated. Supports pagination (`offset`, `limit`) and filters: `state`, `createdAfter`/`createdBefore`, `updatedAfter`/`updatedBefore`, `nameQuery`, `parentId` (use `null` for top-level tasks), `workingMode`, `archived`, `pinned`, `provider`, `model`, and `agentProfileId`.
-- `create_task`: Create a new task, optionally with an initial prompt and execution settings (`agentProfileId`, `modelId`, `mode`, `autonomyMode`, `worktree`, `executionMode`). With `executionMode: wait_for_finish` or `run_in_background`, the task runs immediately after creation.
+- `create_task`: Create a new task, optionally with an initial prompt and execution settings (`agentProfileId`, `modelId`, `mode`, `autonomyMode`, `worktree`, `executionMode`). With `executionMode: wait_for_finish` or `run_in_background`, the task runs immediately after creation. `wait_for_finish` includes the ordered context messages in `messages`.
 - `get_task`: Get detailed information about a task — state, message count, context files, todo items, working mode.
 - `delete_task`: Permanently delete a task, including its conversation history. This action cannot be undone.
 
@@ -88,10 +88,12 @@ The server exposes these tools to MCP clients:
 
 ### Prompt Execution
 
-- `run_prompt`: Run a prompt within an existing task (with `executionMode: wait_for_finish` or `run_in_background`), or omit the prompt to resume the task. Mode can be `code`, `ask`, `architect`, `context`, or `agent`.
+- `run_prompt`: Run a prompt within an existing task (with `executionMode: wait_for_finish` or `run_in_background`), or omit the prompt to resume the task. Mode can be `code`, `ask`, `architect`, `context`, or `agent`. With a prompt and `wait_for_finish`, the result is an array of context messages, including tool calls and results.
 - `interrupt_task`: Send an interrupt signal to a currently running task. Requires `taskId`.
 - `answer_question`: Answer a question asked by a running task (e.g., a background task waiting for input). Requires `taskId`.
 - `clear_context`: Clear the conversation context of a task. Requires `taskId`.
+
+Synchronous `run_prompt` and `create_task` results omit SDK `providerOptions` and replace inline user images with `[Image omitted]`. Stored messages are unchanged.
 
 ## Typical Workflow
 

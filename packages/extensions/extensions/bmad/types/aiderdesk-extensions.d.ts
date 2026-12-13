@@ -80,7 +80,7 @@ declare module '@aiderdesk/extensions' {
     };
     getContextMessages(): Promise<ContextMessage[]>;
     loadContextMessages(messages: ContextMessage[]): Promise<void>;
-    runPrompt(prompt: string, mode?: string): Promise<void>;
+    runPrompt(prompt: string, mode?: string, images?: string[]): Promise<ContextMessage[]>;
     // 0.77.0 signature, unchanged in 0.80.0: systemPrompt/waitForCurrentAgentToFinish/
     // sendNotification replaced the old positional provider/model/stream/isSubtask tail.
     // Provider/model overrides belong in the AgentProfile, not here.
@@ -94,7 +94,7 @@ declare module '@aiderdesk/extensions' {
       systemPrompt?: string,
       waitForCurrentAgentToFinish?: boolean,
       sendNotification?: boolean,
-    ): Promise<unknown[]>;
+    ): Promise<ContextMessage[]>;
     addLoadingMessage(message?: string, finished?: boolean): void;
     updateTask(updates: Partial<TaskData>): Promise<TaskData>;
     getTaskAgentProfile(): Promise<AgentProfile | null>;

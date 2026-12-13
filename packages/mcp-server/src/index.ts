@@ -224,7 +224,7 @@ server.tool(
       .enum(['create_only', 'wait_for_finish', 'run_in_background'])
       .optional()
       .describe(
-        'How to run the new task. create_only (default): only create the task and save the initial prompt without executing it. wait_for_finish: create the task, run the prompt, and wait for completion before returning. run_in_background: create the task, run the prompt, and return right away.',
+        'How to run the new task. create_only (default): only create the task and save the initial prompt without executing it. wait_for_finish: create the task, run the prompt, and return the ordered context messages in the messages field. run_in_background: create the task, run the prompt, and return right away.',
       ),
   },
   async (params) => {
@@ -278,7 +278,7 @@ server.tool(
 
       const result =
         executionMode === 'wait_for_finish'
-          ? { ...newTask, result: 'Task has been created and executed successfully', responses: runResponse.data }
+          ? { ...newTask, result: 'Task has been created and executed successfully', messages: runResponse.data }
           : { ...newTask, result: 'Task created and started in the background' };
 
       return { content: [{ type: 'text', text: formatResponse(result) }] };
@@ -609,7 +609,7 @@ server.tool(
       .enum(['wait_for_finish', 'run_in_background'])
       .optional()
       .describe(
-        'wait_for_finish (default): wait for execution to finish before returning the result. run_in_background: start execution and return immediately. Use with autonomyMode="autonomous" for unattended execution.',
+        'wait_for_finish (default): with a prompt, return the ordered context messages, including tool calls and results. run_in_background: start execution and return immediately. Use with autonomyMode="autonomous" for unattended execution.',
       ),
   },
   async (params) => {

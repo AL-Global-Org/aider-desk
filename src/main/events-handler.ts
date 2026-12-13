@@ -7,6 +7,7 @@ import {
   BranchInfo,
   CloudflareTunnelStatus,
   CommandsData,
+  ContextMessage,
   CreateTaskParams,
   EditFormat,
   EnvironmentVariable,
@@ -33,7 +34,6 @@ import {
   ProviderModelsData,
   ProviderProfile,
   QueuedPromptData,
-  ResponseCompletedData,
   SettingsData,
   SystemLogLevel,
   SystemLogsResponse,
@@ -480,7 +480,7 @@ export class EventsHandler {
     this.projectManager.getProject(baseDir).getTask(taskId)?.applyEdits(edits);
   }
 
-  async runPrompt(baseDir: string, taskId: string, prompt: string, mode?: Mode, images?: string[], userMessageId?: string): Promise<ResponseCompletedData[]> {
+  async runPrompt(baseDir: string, taskId: string, prompt: string, mode?: Mode, images?: string[], userMessageId?: string): Promise<ContextMessage[]> {
     await Promise.all([this.modelManager.waitForInit(), this.extensionManager.waitForInit()]);
     return this.projectManager.getProject(baseDir).getTask(taskId)?.runPrompt(prompt, mode, true, userMessageId, true, images) || [];
   }

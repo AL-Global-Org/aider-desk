@@ -45,7 +45,7 @@ export default class WakaTimeExtension implements Extension {
 
   async onPromptFinished(event: PromptFinishedEvent, context: ExtensionContext): Promise<void> {
     const project = this.getProjectName(context);
-    const editedFiles = event.responses.flatMap((r) => r.editedFiles || []);
+    const editedFiles = event.messages.flatMap((message) => (message.role === 'assistant' ? message.editedFiles ?? [] : []));
 
     if (editedFiles.length > 0) {
       const fullPaths = editedFiles.map((f) => (isAbsolute(f) ? f : join(context.getProjectDir(), f)));

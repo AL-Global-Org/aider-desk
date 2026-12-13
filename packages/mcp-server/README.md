@@ -51,7 +51,7 @@ AiderDesk must be running for the MCP server to communicate with it.
 | `list_projects` | List open projects in AiderDesk. |
 | `list_agent_profiles` | List available agent profiles. |
 | `list_tasks` | List tasks with filtering and pagination. |
-| `create_task` | Create a task, optionally with an initial prompt and execution mode. |
+| `create_task` | Create a task. `wait_for_finish` includes the run’s context messages in `messages`. |
 | `get_task` | Get detailed task information (state, context files, message count). |
 | `delete_task` | Permanently delete a task. |
 | `get_task_message` | Get a single message from a task's conversation history. |
@@ -62,12 +62,14 @@ AiderDesk must be running for the MCP server to communicate with it.
 | `get_context_files` | List files currently in a task's context. |
 | `get_addable_files` | List project files available to be added to the context. |
 | `get_updated_files` | List files changed during a task. |
-| `run_prompt` | Run a prompt in an existing task, or resume it without a new prompt. |
+| `run_prompt` | Run a prompt or resume a task. With a prompt, `wait_for_finish` returns an array of context messages including tool calls and results. |
 | `interrupt_task` | Interrupt a running task. |
 | `answer_question` | Answer a question asked by a running task. |
 | `clear_context` | Clear a task's context messages. |
 
 Most task and context tools accept an optional `projectDir` parameter to operate on a different open project; they default to the project directory passed as the server's first argument.
+
+Synchronous `run_prompt` and `create_task` results omit SDK `providerOptions` and replace inline user images with `[Image omitted]`. Stored messages are unchanged.
 
 ## Development
 

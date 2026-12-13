@@ -5,7 +5,6 @@ import {
   Mode,
   PromptContext,
   QueuedPromptData,
-  ResponseCompletedData,
   SwitchToLocalOptions,
   SwitchToWorktreeOptions,
   TaskData,
@@ -189,8 +188,8 @@ export class TaskContextImpl implements TaskContext {
 
   // Execution
 
-  async runPrompt(prompt: string, mode?: string, images?: string[]): Promise<void> {
-    await this.task.runPrompt(prompt, mode as Mode | undefined, true, undefined, true, images ?? this.task.takePendingCommandImages());
+  async runPrompt(prompt: string, mode?: string, images?: string[]): Promise<ContextMessage[]> {
+    return this.task.runPrompt(prompt, mode as Mode | undefined, true, undefined, true, images ?? this.task.takePendingCommandImages());
   }
 
   async runPromptInAgent(
@@ -204,7 +203,7 @@ export class TaskContextImpl implements TaskContext {
     waitForCurrentAgentToFinish = true,
     sendNotification = true,
     skillsToActivate?: string[],
-  ): Promise<ResponseCompletedData[]> {
+  ): Promise<ContextMessage[]> {
     return this.task.runPromptInAgent(
       profile,
       mode as Mode,

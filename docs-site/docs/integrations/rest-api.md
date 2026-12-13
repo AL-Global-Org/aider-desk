@@ -130,7 +130,19 @@ Executes an AI prompt in the specified project. Supports two response modes via 
     "taskId": "optional-task-id"
   }
   ```
-- **JSON Response**: `200 OK` (returns prompt execution result)
+- **JSON Response**: `200 OK` with an ordered array of context messages for this run, not the task's full history. A queued or skipped submission returns `[]`. Messages from subsequently drained prompts are not included.
+
+  The JSON response omits SDK `providerOptions` and replaces inline user images with `[Image omitted]`. Stored messages and extension hooks retain the original data.
+
+  Each message has `id`, `role` and `content`. Content can be a string or an array of parts. Agent tool calls appear in assistant messages as `tool-call` parts; tool messages contain `tool-result` parts linked by `toolCallId`. Aider assistant messages can include `editedFiles`, `diff` and commit metadata. Use `id` instead of the former completion record's `messageId`.
+
+  ```json
+  [
+    { "id": "u1", "role": "user", "content": "Create a user authentication system" },
+    { "id": "a1", "role": "assistant", "content": "Added authentication.", "editedFiles": ["auth.ts"] }
+  ]
+  ```
+
 - **SSE Response**: `200 OK` with `Content-Type: text/event-stream`
 
   SSE event types: `response-chunk`, `response-completed`, `tool`, `tool-input-chunk`, `log`, `ask-question`, `user-message`, `task-created`, `task-updated`. The stream ends with a `stream-end` event after `response-completed`.

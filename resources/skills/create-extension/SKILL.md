@@ -349,6 +349,14 @@ After completing this skill, verify:
 - Then: Implement event handler methods (onAgentStarted, onToolCalled, etc.)
 - Return: Partial event object to modify behavior
 
+**Situation:** Extension runs a prompt or handles prompt completion
+
+**Pattern:**
+- Await `taskContext.runPrompt(...)` or `taskContext.runPromptInAgent(...)` for ordered `ContextMessage[]` from that run. A queued or skipped submission can return `[]`. For full history use `getContextMessages()`.
+- In `onPromptFinished`, read `event.messages` and return `{ messages }` to override the result. The old `{ responses }` override is ignored. Direct `runPromptInAgent` calls do not dispatch this hook.
+- Check `message.role` and whether `content` is a string or an array. Preserve tool calls and results when modifying text. Extensions receive full messages, not the filtered REST/MCP output.
+- For raw Aider completion records, use `onAiderPromptFinished` with `event.responses` and return `{ responses }` before conversion. See [event-types.md](references/event-types.md#promptfinishedevent).
+
 **Situation:** Extension owns an external agent loop in `onAgentStarted`
 
 **Pattern:**

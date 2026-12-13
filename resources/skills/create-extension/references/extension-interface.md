@@ -600,9 +600,9 @@ interface TaskContext {
 ```typescript
 interface TaskContext {
   /** Submit a prompt for processing. If a prompt is running, the new one is queued. */
-  runPrompt(prompt: string, mode?: string, images?: string[]): Promise<void>;
+  runPrompt(prompt: string, mode?: string, images?: string[]): Promise<ContextMessage[]>;
 
-  /** Execute a prompt directly using a specific agent profile. Returns array of response completion data. */
+  /** Execute a prompt directly using a specific agent profile. Returns context messages including tool calls and results. */
   runPromptInAgent(
     profile: AgentProfile,
     mode: string,
@@ -613,7 +613,7 @@ interface TaskContext {
     systemPrompt?: string,
     waitForCurrentAgentToFinish?: boolean,
     sendNotification?: boolean,
-  ): Promise<ResponseCompletedData[]>;
+  ): Promise<ContextMessage[]>;
 
   /** Execute a registered custom command by name. */
   runCustomCommand(name: string, args?: string[], mode?: string): Promise<void>;
@@ -1333,7 +1333,7 @@ interface PromptStartedEvent {
 }
 
 interface PromptFinishedEvent {
-  responses: ResponseCompletedData[];
+  messages: ContextMessage[];
 }
 
 interface PromptTemplateEvent {

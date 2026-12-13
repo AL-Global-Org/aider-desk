@@ -527,7 +527,7 @@ export interface PromptStartedEvent {
 
 /** Event payload for prompt finished events */
 export interface PromptFinishedEvent {
-  responses: ResponseCompletedData[];
+  messages: ContextMessage[];
 }
 
 /** Event payload for prompt template events */
@@ -1181,8 +1181,9 @@ export interface TaskContext {
    * @param prompt - The text prompt to send
    * @param mode - Optional mode to use (defaults to the task's current mode)
    * @param images - Optional images (data URLs) to include with the prompt
+   * @returns Context messages from this run, or an empty array if queued or skipped
    */
-  runPrompt(prompt: string, mode?: string, images?: string[]): Promise<void>;
+  runPrompt(prompt: string, mode?: string, images?: string[]): Promise<ContextMessage[]>;
 
   /**
    * Execute a prompt directly using a specific agent profile.
@@ -1198,7 +1199,7 @@ export interface TaskContext {
    * @param systemPrompt - Override system prompt for the agent
    * @param waitForCurrentAgentToFinish - If true (default), waits for the running agent to complete before starting
    * @param sendNotification - If true (default), sends a desktop notification when the prompt completes
-   * @returns Array of response completion data from the agent's execution
+   * @returns Context messages from this agent run, including tool calls and results
    */
   runPromptInAgent(
     profile: AgentProfile,
@@ -1210,7 +1211,7 @@ export interface TaskContext {
     systemPrompt?: string,
     waitForCurrentAgentToFinish?: boolean,
     sendNotification?: boolean,
-  ): Promise<ResponseCompletedData[]>;
+  ): Promise<ContextMessage[]>;
 
   /**
    * Execute a registered custom command by name.

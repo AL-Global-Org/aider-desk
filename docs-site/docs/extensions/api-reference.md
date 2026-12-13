@@ -201,7 +201,8 @@ interface TaskContext {
   addResponseMessage(message: ResponseMessage, saveToDb?: boolean): Promise<void>;
 
   // Execution
-  runPrompt(prompt: string, mode?: string): Promise<void>;
+  runPrompt(prompt: string, mode?: string, images?: string[]): Promise<ContextMessage[]>;
+  runPromptInAgent(profile: AgentProfile, mode: string, prompt: string | null, promptContext?: PromptContext, contextMessages?: ContextMessage[], contextFiles?: ContextFile[], systemPrompt?: string, waitForCurrentAgentToFinish?: boolean, sendNotification?: boolean): Promise<ContextMessage[]>;
   runCustomCommand(name: string, args?: string[], mode?: string): Promise<void>;
   runSubagent(agentProfile: AgentProfile, prompt: string): Promise<void>;
   runCommand(command: string): Promise<void>;
@@ -260,6 +261,16 @@ interface TaskContext {
   resumeTask(): Promise<void>;
 }
 ```
+
+### Prompt results and migration
+
+`TaskContext.runPrompt()` and `runPromptInAgent()` return `Promise<ContextMessage[]>`. The array contains this run's messages in order, not the task's full history or results from other queued prompts. `runPrompt()` returns `[]` if it only queues the request or skips execution. Use `getContextMessages()` for task history.
+
+**Migrating `onPromptFinished`:** Read `event.messages` instead of `event.responses`. To change the result returned by `runPrompt()`, return `{ messages }`. Returning `{ responses }` has no effect. Direct `runPromptInAgent()` calls return the agent result without dispatching `onPromptFinished`.
+
+Each message has `id` (formerly `messageId` on completion records), `role`, and `content`. Check the role before reading assistant-only fields such as `editedFiles`. Content can be a string or an array of parts: assistant messages can contain `tool-call` parts and tool messages contain `tool-result` parts. Match them by `toolCallId` rather than assuming the last message is a text answer.
+
+Extensions receive full messages before REST/MCP filtering. To inspect or change raw Aider `ResponseCompletedData[]` before conversion, use `onAiderPromptFinished` and continue to read and return `responses` there.
 
 ### Skill activation for extension-owned agent loops
 

@@ -2,7 +2,7 @@ import { createServer, Server } from 'http';
 import { AddressInfo } from 'net';
 
 import { v4 as uuidv4 } from 'uuid';
-import { TaskExecutionMode } from '@common/types';
+import { ContextMessage, TaskExecutionMode } from '@common/types';
 import express from 'express';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -31,7 +31,7 @@ describe('PromptApi request deduplication', () => {
   let api: PromptApi;
   const sendLog = vi.fn();
   const eventsHandler = {
-    runPrompt: vi.fn(async () => []),
+    runPrompt: vi.fn<EventsHandler['runPrompt']>(),
     ensureProjectAndCreateTask: vi.fn(async () => ({ projectDir: '/test/project', taskId: 'new-task' })),
     waitForTaskIdle: vi.fn(async () => {}),
     getEventManager: vi.fn(() => ({ subscribeSSE: vi.fn(), unsubscribeSSE: vi.fn(), sendLog })),
@@ -66,6 +66,78 @@ describe('PromptApi request deduplication', () => {
     vi.restoreAllMocks();
     server.closeAllConnections();
     await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  });
+
+  it('returns ordered context messages for a synchronous JSON request', async () => {
+    eventsHandler.runPrompt.mockResolvedValueOnce([
+      { id: 'u1', role: 'user', content: promptBody.prompt },
+      { id: 'a1', role: 'assistant', content: [{ type: 'text', text: 'Done' }] },
+    ]);
+    const response = await submit(promptBody);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual([
+      { id: 'u1', role: 'user', content: promptBody.prompt },
+      { id: 'a1', role: 'assistant', content: [{ type: 'text', text: 'Done' }] },
+    ]);
+  });
+
+  it.each(['task-1', undefined])('omits provider metadata and inline user images only from the JSON result (taskId: %s)', async (taskId) => {
+    const providerOptions = { provider: { thoughtSignature: 'large signature' } };
+    const tool = { toolName: 'read', toolCallId: 'call-1' };
+    const input = { providerOptions: 'tool input, not SDK metadata' };
+    const messages: ContextMessage[] = [
+      {
+        id: 'u1',
+        role: 'user',
+        providerOptions,
+        content: [
+          { type: 'text', text: promptBody.prompt, providerOptions },
+          { type: 'file', mediaType: 'image/png', data: 'YWJj' },
+          { type: 'image', image: 'data:image/png;base64,YWJj' },
+          { type: 'image', image: 'https://example.com/image.png' },
+        ],
+      },
+      {
+        id: 'a1',
+        role: 'assistant',
+        content: [
+          { type: 'reasoning', text: 'Checking', providerOptions },
+          { type: 'tool-call', ...tool, input, providerOptions },
+        ],
+      },
+      { id: 't1', role: 'tool', content: [{ type: 'tool-result', ...tool, providerOptions, output: { type: 'json', value: input, providerOptions } }] },
+      { id: 'a2', role: 'assistant', content: 'Done', providerOptions, editedFiles: ['a.ts'] },
+    ];
+    const original = structuredClone(messages);
+    eventsHandler.runPrompt.mockResolvedValueOnce(messages);
+
+    const response = await submit({ ...promptBody, taskId });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get('X-Task-Id')).toBe(taskId ? null : 'new-task');
+    expect(await response.json()).toEqual([
+      {
+        id: 'u1',
+        role: 'user',
+        content: [
+          { type: 'text', text: promptBody.prompt },
+          { type: 'text', text: '[Image omitted]' },
+          { type: 'text', text: '[Image omitted]' },
+          { type: 'image', image: 'https://example.com/image.png' },
+        ],
+      },
+      {
+        id: 'a1',
+        role: 'assistant',
+        content: [
+          { type: 'reasoning', text: 'Checking' },
+          { type: 'tool-call', ...tool, input },
+        ],
+      },
+      { id: 't1', role: 'tool', content: [{ type: 'tool-result', ...tool, output: { type: 'json', value: input } }] },
+      { id: 'a2', role: 'assistant', content: 'Done', editedFiles: ['a.ts'] },
+    ]);
+    expect(messages).toEqual(original);
   });
 
   it('acknowledges background execution before it finishes and protects the request ID', async () => {

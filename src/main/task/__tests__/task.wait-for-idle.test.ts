@@ -184,10 +184,9 @@ describe('Task - waitForIdle with queued prompt handoff', () => {
     const idle = t.waitForIdle();
     void idle.then(() => order.push('idle-resolved'));
 
-    const drained = await (t as any).runNextQueuedPrompt();
+    await (t as any).runNextQueuedPrompt();
     await idle;
 
-    expect(drained).toEqual([]);
     expect(runPromptSpy).toHaveBeenCalledWith('queued prompt', 'code', true, 'q1', false, undefined);
     expect(isPromptRunningSpy).toHaveBeenCalled();
     expect(order).toEqual(['queued-prompt-completed', 'idle-resolved']);

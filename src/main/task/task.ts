@@ -1054,7 +1054,7 @@ export class Task {
     userMessageId = uuidv4(),
     sendNotification = true,
     images?: string[],
-  ): Promise<ResponseCompletedData[]> {
+  ): Promise<ContextMessage[]> {
     if (this.currentQuestion) {
       if (await this.answerQuestion('n', prompt)) {
         logger.debug('Processed by the answerQuestion function.');
@@ -1145,7 +1145,7 @@ export class Task {
       throw error;
     }
 
-    let responses: ResponseCompletedData[] = [];
+    let messages: ContextMessage[];
     if (!AIDER_MODES.includes(mode)) {
       const profile = await this.getTaskAgentProfile();
       logger.debug('AgentProfile:', profile);
@@ -1159,7 +1159,7 @@ export class Task {
         await this.saveTask({ agentProfileId: profile.id });
       }
 
-      responses = await this.runPromptInAgent(
+      messages = await this.runPromptInAgent(
         profile,
         mode,
         prompt,
@@ -1173,11 +1173,11 @@ export class Task {
         skillsToActivate,
       );
     } else {
-      responses = await this.runPromptInAider(mode, prompt, promptContext, sendNotification, skillsToActivate);
+      messages = await this.runPromptInAider(mode, prompt, promptContext, sendNotification, skillsToActivate);
     }
 
-    const promptFinishedExtensionResult = await this.extensionManager.dispatchEvent('onPromptFinished', { responses }, this.project, this);
-    return promptFinishedExtensionResult.responses;
+    const promptFinishedExtensionResult = await this.extensionManager.dispatchEvent('onPromptFinished', { messages }, this.project, this);
+    return promptFinishedExtensionResult.messages;
   }
 
   public async savePromptOnly(prompt: string, addInputHistory = true): Promise<void> {
@@ -1227,7 +1227,7 @@ export class Task {
     await this.saveTask({ state: DefaultTaskState.Todo });
   }
 
-  private async runNextQueuedPrompt(): Promise<ResponseCompletedData[]> {
+  private async runNextQueuedPrompt(): Promise<void> {
     if (this.queuedPrompts.length > 0) {
       // Mark the drain synchronously before yielding so waitForIdle() never observes an
       // idle gap between the current run finishing and the queued prompt starting
@@ -1239,18 +1239,16 @@ export class Task {
           this.eventManager.sendQueuedPromptsUpdated(this.project.baseDir, this.taskId, this.queuedPrompts);
           if (nextPrompt.customCommand) {
             await this.runCustomCommand(nextPrompt.customCommand.name, nextPrompt.customCommand.args, nextPrompt.mode, nextPrompt.customCommand.images);
-            return [];
+            return;
           }
           this.addUserMessage(nextPrompt.id, nextPrompt.text, undefined, nextPrompt.images);
           // await before returning so the flag is only cleared after the drained prompt completes
-          return await this.runPrompt(nextPrompt.text, nextPrompt.mode, true, nextPrompt.id, false, nextPrompt.images);
+          await this.runPrompt(nextPrompt.text, nextPrompt.mode, true, nextPrompt.id, false, nextPrompt.images);
         }
       } finally {
         this.isDrainingQueuedPrompt = false;
       }
     }
-
-    return [];
   }
 
   public async runPromptInAider(
@@ -1259,7 +1257,7 @@ export class Task {
     promptContext: PromptContext,
     sendNotification = true,
     skillsToActivate?: string[],
-  ): Promise<ResponseCompletedData[]> {
+  ): Promise<ContextMessage[]> {
     const stateAtEntry = this.task.state;
 
     await this.waitForCurrentPromptToFinish();
@@ -1288,8 +1286,14 @@ export class Task {
     // Detect files in prompt and ask to add them to context (only for aider modes)
     await this.detectAndAddFilesFromPrompt(prompt);
 
+    const resultMessages: ContextMessage[] = [];
+    const addMessage = (message: ContextMessage) => {
+      this.contextManager.addContextMessage(message);
+      resultMessages.push(message);
+    };
+
     // Persist user message to the task context before running Aider so it can be redone even if the first call fails.
-    this.contextManager.addContextMessage({
+    addMessage({
       id: promptContext.id,
       role: MessageRole.User,
       content: prompt,
@@ -1303,7 +1307,7 @@ export class Task {
         const skillMessages = await this.createSkillMessages(...skillsToActivate);
         if (skillMessages) {
           for (const message of skillMessages) {
-            this.contextManager.addContextMessage(message);
+            addMessage(message);
           }
         }
       } catch (error) {
@@ -1343,7 +1347,7 @@ export class Task {
     }
 
     const effectiveAutonomyMode = extensionResult.autonomyMode ?? this.task.autonomyMode ?? DEFAULT_AUTONOMY_MODE;
-    let responses = await this.sendPromptToAider(prompt, promptContext, mode, messages, files, {
+    const responses = await this.sendPromptToAider(prompt, promptContext, mode, messages, files, {
       autoApprove: effectiveAutonomyMode === AutonomyMode.Autonomous,
       denyCommands: extensionResult.denyCommands,
     });
@@ -1351,9 +1355,7 @@ export class Task {
 
     const finishedExtensionResult = await this.extensionManager.dispatchEvent('onAiderPromptFinished', { responses }, this.project, this);
 
-    responses = finishedExtensionResult.responses;
-
-    for (const response of responses) {
+    for (const response of finishedExtensionResult.responses) {
       if (response.content || response.reflectedMessage) {
         // Create enhanced assistant message with full metadata
         const assistantMessage: ContextAssistantMessage = {
@@ -1373,7 +1375,7 @@ export class Task {
           diff: response.diff,
           promptContext,
         };
-        this.contextManager.addContextMessage(assistantMessage);
+        addMessage(assistantMessage);
       }
     }
 
@@ -1386,14 +1388,13 @@ export class Task {
       });
     }
 
-    const nextResponses = await this.runNextQueuedPrompt();
-    responses.push(...nextResponses);
+    await this.runNextQueuedPrompt();
 
     if (sendNotification) {
       this.notifyIfEnabled('Task finished', getTaskFinishedNotificationText(this.task));
     }
 
-    return responses;
+    return resultMessages;
   }
 
   public async runPromptInAgent(
@@ -1408,7 +1409,7 @@ export class Task {
     sendNotification = true,
     images?: string[],
     skillsToActivate?: string[],
-  ): Promise<ResponseCompletedData[]> {
+  ): Promise<ContextMessage[]> {
     const stateAtEntry = this.task.state;
 
     if (waitForCurrentAgentToFinish) {
@@ -1504,7 +1505,7 @@ export class Task {
       this.notifyIfEnabled('Task finished', getTaskFinishedNotificationText(this.task));
     }
 
-    return [];
+    return agentMessages;
   }
 
   private getTaskNameFromPrompt(prompt: string): string {
@@ -3196,8 +3197,8 @@ export class Task {
         this.addLogMessage('error', translate(this.store.getSettings().language, 'durability.missingProfile'));
         return;
       }
-      const responses = await this.runPromptInAgent(profile, execution.mode, null, execution.promptContext);
-      await this.extensionManager.dispatchEvent('onPromptFinished', { responses }, this.project, this);
+      const messages = await this.runPromptInAgent(profile, execution.mode, null, execution.promptContext);
+      await this.extensionManager.dispatchEvent('onPromptFinished', { messages }, this.project, this);
     }
   }
 
@@ -3736,8 +3737,8 @@ export class Task {
       this.addLogMessage('loading', 'Resuming task...');
 
       const execution = this.durabilityManager.getRecoverableRoots()[0];
-      const responses = await this.runPromptInAgent(profile, mode, null, execution?.promptContext);
-      await this.extensionManager.dispatchEvent('onPromptFinished', { responses }, this.project, this);
+      const messages = await this.runPromptInAgent(profile, mode, null, execution?.promptContext);
+      await this.extensionManager.dispatchEvent('onPromptFinished', { messages }, this.project, this);
     } else {
       // In other modes, check if last message is user
       if (lastMessage && lastMessage.role === MessageRole.User) {

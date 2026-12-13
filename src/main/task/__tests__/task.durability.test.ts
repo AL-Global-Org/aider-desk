@@ -182,7 +182,7 @@ describe('Task durability lifecycle', () => {
     await Task.prototype.recoverDurableExecutions.call(task);
     expect(fake.init).toHaveBeenCalledOnce();
     expect(fake.runPromptInAgent).toHaveBeenCalledExactlyOnceWith(profile, 'agent', null, { id: 'root' });
-    expect(fake.extensionManager.dispatchEvent).toHaveBeenCalledExactlyOnceWith('onPromptFinished', { responses: [] }, fake.project, task);
+    expect(fake.extensionManager.dispatchEvent).toHaveBeenCalledExactlyOnceWith('onPromptFinished', { messages: [] }, fake.project, task);
   });
 
   it('waits for recovered execution before dispatching prompt finished', async () => {
@@ -206,7 +206,7 @@ describe('Task durability lifecycle', () => {
     expect(fake.extensionManager.dispatchEvent).not.toHaveBeenCalled();
     finish();
     await recovery;
-    expect(fake.extensionManager.dispatchEvent).toHaveBeenCalledExactlyOnceWith('onPromptFinished', { responses: [] }, fake.project, task);
+    expect(fake.extensionManager.dispatchEvent).toHaveBeenCalledExactlyOnceWith('onPromptFinished', { messages: [] }, fake.project, task);
   });
 
   it('does not dispatch prompt finished when recovery throws', async () => {
@@ -235,7 +235,7 @@ describe('Task durability lifecycle', () => {
     await Task.prototype.recoverDurableExecutions.call(task);
     expect(runSubagent).toHaveBeenCalledExactlyOnceWith(subagentProfile, '', [], [], undefined, undefined, { id: 'standalone' });
     expect(fake.runPromptInAgent).toHaveBeenCalledOnce();
-    expect(fake.extensionManager.dispatchEvent).toHaveBeenCalledExactlyOnceWith('onPromptFinished', { responses: [] }, fake.project, task);
+    expect(fake.extensionManager.dispatchEvent).toHaveBeenCalledExactlyOnceWith('onPromptFinished', { messages: [] }, fake.project, task);
   });
 
   it('does not dispatch prompt finished for standalone subagent recovery', async () => {

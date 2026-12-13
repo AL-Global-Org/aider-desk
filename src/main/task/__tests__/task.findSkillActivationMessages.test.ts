@@ -609,7 +609,7 @@ describe('Task - findSkillActivationMessages', () => {
       await resumed;
       expect(returned).toBe(true);
       if (mode === 'agent') {
-        expect(mockExtensionManager.dispatchEvent).toHaveBeenCalledExactlyOnceWith('onPromptFinished', { responses: [] }, mockProject, task);
+        expect(mockExtensionManager.dispatchEvent).toHaveBeenCalledExactlyOnceWith('onPromptFinished', { messages: [] }, mockProject, task);
       } else {
         expect(mockExtensionManager.dispatchEvent).not.toHaveBeenCalledWith('onPromptFinished', expect.anything(), expect.anything(), expect.anything());
       }

@@ -105,11 +105,11 @@ sequenceDiagram
             Extension-->>AiderDesk: Modified result messages
 
             AiderDesk->>Extension: onPromptFinished
-            Note right of Extension: Can modify responses<br/>Cannot block
+            Note right of Extension: Can modify messages<br/>Cannot block
 
-            Extension-->>AiderDesk: Final responses
+            Extension-->>AiderDesk: Final messages
 
-            AiderDesk-->>User: Display responses
+            AiderDesk-->>User: Return context messages
         end
     end
 ```
@@ -203,11 +203,11 @@ These events fire during each iteration of the LLM processing:
 - **Can block**: ❌ No
 - **Use for**: Post-process final messages
 
-**onPromptFinished** - Final event before returning to user
+**onPromptFinished** - Final event before returning to the caller
 
-- **Can modify**: `responses`
+- **Can modify**: `messages`
 - **Can block**: ❌ No
-- **Use for**: Final response processing
+- **Use for**: Post-process returned context messages without changing previously streamed events
 
 ## Quick Reference: Which Event Should I Use?
 
@@ -240,7 +240,7 @@ These events fire during each iteration of the LLM processing:
 | `onResponseChunk` | Modify streaming response chunks in real-time | ❌ No |
 | `onAgentStepFinished` | Modify step results, control iteration behavior | ❌ No |
 | `onAgentFinished` | Modify final result messages before returning to user | ❌ No |
-| `onPromptFinished` | Post-process all responses before display | ❌ No |
+| `onPromptFinished` | Post-process the messages returned to the caller | ❌ No |
 
 ### Want to Enhance Context?
 
@@ -456,7 +456,7 @@ async onPromptTemplate(event: PromptTemplateEvent, context: ExtensionContext): P
    4d. onToolFinished       ← Modify tool outputs
    4e. onAgentStepFinished  ← Modify step results
 5. onAgentFinished          ← Modify final messages
-6. onPromptFinished         ← Last chance to modify responses
+6. onPromptFinished         ← Last chance to modify returned messages
 ```
 
 ### During File Operations
@@ -511,7 +511,7 @@ These events can only modify data, not prevent execution:
 - ❌ `onAgentStepFinished` - Can only modify step results
 - ❌ `onToolFinished` - Can only modify tool output
 - ❌ `onAgentFinished` - Can only modify result messages
-- ❌ `onPromptFinished` - Can only modify responses
+- ❌ `onPromptFinished` - Can only modify returned messages
 - ❌ All task/project lifecycle events
 
 ## Extension Context Capabilities

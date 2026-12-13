@@ -197,7 +197,7 @@ describe('AiderDesk MCP Server', () => {
     );
     const parsed = JSON.parse(result.content[0].text);
     expect(parsed.result).toBe('Task has been created and executed successfully');
-    expect(parsed.responses).toEqual([{ role: 'assistant', content: 'done' }]);
+    expect(parsed.messages).toEqual([{ role: 'assistant', content: 'done' }]);
   });
 
   it('create_task should run the prompt in background when executionMode is run_in_background', async () => {
@@ -391,8 +391,14 @@ describe('AiderDesk MCP Server', () => {
 
   // --- Prompt tools ---
 
-  it('run_prompt should include taskId and accept string mode', async () => {
-    mockedAxios.post.mockResolvedValueOnce({ data: { output: 'done' } });
+  it('run_prompt should include taskId and return structured messages in order', async () => {
+    const messages = [
+      { id: 'user', role: 'user', content: 'hello' },
+      { id: 'call', role: 'assistant', content: [{ type: 'tool-call', toolName: 'read', toolCallId: '1', input: {} }] },
+      { id: 'result', role: 'tool', content: [{ type: 'tool-result', toolName: 'read', toolCallId: '1', output: { type: 'text', value: 'hello' } }] },
+      { id: 'reply', role: 'assistant', content: 'done' },
+    ];
+    mockedAxios.post.mockResolvedValueOnce({ data: messages });
 
     const result = await getTool('run_prompt').handler({ taskId: 'task-1', prompt: 'hello', mode: 'agent' });
 
@@ -401,7 +407,7 @@ describe('AiderDesk MCP Server', () => {
       expect.objectContaining({ taskId: 'task-1', prompt: 'hello', mode: 'agent', projectDir: '.', executionMode: 'wait_for_finish' }),
       expect.objectContaining({ headers: { Accept: 'application/json' } }),
     );
-    expect(result.content[0].text).toBe(JSON.stringify({ output: 'done' }));
+    expect(JSON.parse(result.content[0].text)).toEqual(messages);
   });
 
   it('run_prompt should run in background when executionMode is run_in_background', async () => {

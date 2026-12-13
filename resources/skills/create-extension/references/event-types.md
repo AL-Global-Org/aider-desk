@@ -177,7 +177,7 @@ Dispatched after a prompt has been fully processed.
 
 ```typescript
 interface PromptFinishedEvent {
-  responses: ResponseCompletedData[];
+  messages: ContextMessage[];
 }
 ```
 

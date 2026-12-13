@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { DefaultTaskState, type AgentProfile, type TaskData } from '@common/types';
+import { DefaultTaskState, type AgentProfile, type ContextMessage, type TaskData } from '@common/types';
 
 import { Task } from '../task';
 
@@ -31,7 +31,7 @@ const createFakeTask = (state: TaskData['state'] = DefaultTaskState.ReadyForRevi
   const ensureWorktreeCreated = vi.fn(async () => undefined);
   const getTaskAgentProfile = vi.fn(async (): Promise<AgentProfile | null> => profile);
   const addLogMessage = vi.fn();
-  const runAgent = vi.fn(async () => []);
+  const runAgent = vi.fn(async (): Promise<ContextMessage[]> => []);
   const fake = {
     task: taskData,
     project: { baseDir: '/project', addToInputHistory: vi.fn(async () => undefined) },
@@ -60,7 +60,8 @@ const createFakeTask = (state: TaskData['state'] = DefaultTaskState.ReadyForRevi
     sendUpdatedFilesUpdated: vi.fn(),
     sendSkillsUpdated: vi.fn(),
     resolveAgentRunPromises: vi.fn(),
-    runNextQueuedPrompt: vi.fn(async () => []),
+    persistDurableMessages: vi.fn(),
+    runNextQueuedPrompt: vi.fn(async () => undefined),
     store: { getSettings: () => ({ language: 'en', taskSettings: { smartTaskState: false } }) },
     contextManager: {
       getContextMessages: vi.fn(async () => []),
@@ -156,6 +157,83 @@ describe('runPrompt early InProgress state', () => {
     expect(mocks.saveTask).toHaveBeenCalledTimes(1);
     expect(mocks.saveTask).toHaveBeenCalledWith({ state: DefaultTaskState.InProgress });
     expect(taskData.state).toBe(DefaultTaskState.Interrupted);
+  });
+});
+
+describe('runPrompt results', () => {
+  it('passes the ordered agent messages including tool calls and results to the final hook and returns its edits', async () => {
+    const { fake, mocks } = createFakeTask();
+    const messages: ContextMessage[] = [
+      {
+        id: 'user-1',
+        role: 'user',
+        content: [
+          { type: 'text', text: 'Hello' },
+          { type: 'file', mediaType: 'image/png', data: 'YWJj' },
+        ],
+      },
+      {
+        id: 'call',
+        role: 'assistant',
+        content: [{ type: 'tool-call', toolName: 'read', toolCallId: '1', input: {}, providerOptions: { provider: { thoughtSignature: 'signature' } } }],
+      },
+      { id: 'result', role: 'tool', content: [{ type: 'tool-result', toolName: 'read', toolCallId: '1', output: { type: 'text', value: 'ok' } }] },
+      { id: 'reply', role: 'assistant', content: 'Done' },
+    ];
+    mocks.runAgent.mockResolvedValue(structuredClone(messages));
+    const dispatchEvent = vi.fn(async (name: string, event: Record<string, unknown>) =>
+      name === 'onPromptFinished' ? { messages: messages.slice(1) } : event,
+    );
+    Object.assign(fake, { runPromptInAgent: Task.prototype.runPromptInAgent, extensionManager: { dispatchEvent } });
+
+    const result = await Task.prototype.runPrompt.call(fake, 'Hello', 'agent', false, 'user-1', false);
+
+    expect(dispatchEvent).toHaveBeenCalledWith('onPromptFinished', { messages }, fake.project, fake);
+    expect(result).toEqual(messages.slice(1));
+  });
+
+  it('returns the persisted Aider messages after response edits without appending queued runs', async () => {
+    const { fake } = createFakeTask();
+    const response = { messageId: 'reply', content: 'Original', reasoning: 'Thinking', editedFiles: ['a.ts'], commitHash: 'abc', diff: '+edit' };
+    const skill = { id: 'skill', role: 'user', content: 'Skill instructions' };
+    const dispatchEvent = vi.fn(async (name: string, event: Record<string, unknown>) =>
+      name === 'onAiderPromptFinished' ? { responses: [{ ...response, content: 'Modified' }] } : event,
+    );
+    const addContextMessage = vi.fn();
+    const runNextQueuedPrompt = vi.fn(async () => [{ id: 'queued', role: 'assistant', content: 'Later' }]);
+    Object.assign(fake, {
+      runPromptInAider: Task.prototype.runPromptInAider,
+      aiderManager: { waitForStart: vi.fn() },
+      detectAndAddFilesFromPrompt: vi.fn(),
+      createSkillMessages: vi.fn(async () => [skill]),
+      contextManager: { addContextMessage, toConnectorMessages: () => [], getContextFiles: () => [] },
+      extensionManager: { dispatchEvent },
+      sendPromptToAider: vi.fn(async () => [response]),
+      sendStateUpdated: vi.fn(),
+      runNextQueuedPrompt,
+    });
+
+    const messages = await Task.prototype.runPrompt.call(fake, '/skill:my-skill Hello', 'code', false, 'user-1', false);
+
+    expect(dispatchEvent).toHaveBeenCalledWith('onAiderPromptFinished', { responses: [response] }, fake.project, fake);
+    expect(messages).toMatchObject([
+      { id: 'user-1', role: 'user', content: 'Hello' },
+      skill,
+      {
+        id: 'reply',
+        role: 'assistant',
+        content: [
+          { type: 'reasoning', text: 'Thinking' },
+          { type: 'text', text: 'Modified' },
+        ],
+        editedFiles: ['a.ts'],
+        commitHash: 'abc',
+        diff: '+edit',
+      },
+    ]);
+    expect(messages).toEqual(addContextMessage.mock.calls.map(([message]) => message));
+    expect(runNextQueuedPrompt).toHaveBeenCalledOnce();
+    expect(dispatchEvent).toHaveBeenCalledWith('onPromptFinished', { messages }, fake.project, fake);
   });
 });
 
