@@ -1534,6 +1534,7 @@
     "projectSkill": "项目技能",
     "builtinSkill": "内置技能",
     "extensionSkill": "扩展技能",
+    "mcpSkill": "MCP 技能（服务器：{{server}}）",
     "manualSkillOnly": "仅限手动调用 (disable-model-invocation)",
     "agentSkillOnly": "仅限代理调用 (user-invocable: false)",
     "disableRuleFile": "禁用规则文件",
@@ -1639,6 +1640,19 @@
     "servers": "MCP服务器",
     "selectServer": "从列表中选择一个 MCP 服务器以查看其工具",
     "reloadServer": "重新加载服务器",
+    "tabs": {
+      "config": "配置",
+      "tools": "工具",
+      "skills": "技能"
+    },
+    "serverName": "服务器名称",
+    "skillFiles_one": "{{count}} 个文件",
+    "skillFiles_other": "{{count}} 个文件",
+    "skillsCount_one": "{{count}} 项技能",
+    "skillsCount_other": "{{count}} 项技能",
+    "noSkillsFound": "未找到任何技能。请检查你的配置。",
+    "noSkillsExtension": "此服务器未通过 MCP 提供技能。",
+    "oauthRequiredHint": "此服务器需要身份验证。请在“常规”标签页中连接。",
     "reload": "重新加载",
     "tools": "工具",
     "all": "全部",
@@ -2223,7 +2237,7 @@
     "openProjectFolder": "打开项目文件夹",
     "openInNewWindow": "在新窗口中打开",
     "copyLink": "复制链接地址",
-      "copyModelId": "复制模型 ID"
+    "copyModelId": "复制模型 ID"
   },
   "menu": {
     "file": {

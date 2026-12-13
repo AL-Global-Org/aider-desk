@@ -1530,6 +1530,7 @@
     "projectSkill": "Projekt-Fähigkeit",
     "builtinSkill": "Integrierte Fähigkeit",
     "extensionSkill": "Erweiterungs-Fähigkeit",
+    "mcpSkill": "MCP-Fähigkeit (Server: {{server}})",
     "manualSkillOnly": "Nur manuelle Aufrufung (disable-model-invocation)",
     "agentSkillOnly": "Nur-Agent-Fähigkeit (user-invocable: false)",
     "disableRuleFile": "Regeldatei deaktivieren",
@@ -1635,6 +1636,19 @@
     "servers": "MCP-Server",
     "selectServer": "Wählen Sie einen MCP-Server aus der Liste, um seine Werkzeuge anzuzeigen",
     "reloadServer": "Server neu laden",
+    "tabs": {
+      "config": "Konfiguration",
+      "tools": "Werkzeuge",
+      "skills": "Fähigkeiten"
+    },
+    "serverName": "Servername",
+    "skillFiles_one": "{{count}} Datei",
+    "skillFiles_other": "{{count}} Dateien",
+    "skillsCount_one": "{{count}} Fähigkeit",
+    "skillsCount_other": "{{count}} Fähigkeiten",
+    "noSkillsFound": "Keine Fähigkeiten gefunden. Bitte Konfiguration prüfen.",
+    "noSkillsExtension": "Dieser Server stellt keine Fähigkeiten über MCP bereit.",
+    "oauthRequiredHint": "Dieser Server erfordert eine Authentifizierung. Verbinde ihn im Tab „Allgemein“.",
     "reload": "Neu laden",
     "tools": "Werkzeuge",
     "all": "Alle",
@@ -2219,7 +2233,7 @@
     "openProjectFolder": "Projektordner öffnen",
     "openInNewWindow": "In neuem Fenster öffnen",
     "copyLink": "Link kopieren",
-      "copyModelId": "Modell-ID kopieren"
+    "copyModelId": "Modell-ID kopieren"
   },
   "menu": {
     "file": {

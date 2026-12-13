@@ -14,6 +14,7 @@ import {
   McpOAuthStatus,
   McpServerConfig,
   McpServerScope,
+  McpSkill,
   McpTool,
   McpToolInputSchema,
   PromptContext,
@@ -26,6 +27,7 @@ import { TOOL_GROUP_NAME_SEPARATOR } from '@common/tools';
 
 import { ApprovalManager } from './tools/approval-manager';
 import { McpOAuthManager } from './mcp-oauth-manager';
+import { getSkillsExtensionCapability, McpSkillEntry, McpSkillResult, McpSkillsManager } from './mcp-skills';
 import { truncateToolResult } from './utils';
 
 import logger from '@/logger';
@@ -70,6 +72,7 @@ export class McpManager {
   private connectorServerUrls: Map<string, string> = new Map();
   private currentInitId: string | null = null;
   private toolsCache: McpToolsCache = { version: MCP_TOOLS_CACHE_VERSION, servers: {} };
+  private readonly mcpSkills = new McpSkillsManager();
 
   constructor(
     private readonly oauthManager = new McpOAuthManager(),
@@ -546,6 +549,7 @@ export class McpManager {
 
   async close(): Promise<void> {
     await this.closeAllPooledConnectors();
+    this.mcpSkills.clearAll();
     logger.debug('MCP clients closed and record cleared/updated.');
   }
 
@@ -853,8 +857,39 @@ export class McpManager {
       })),
     };
 
+    this.bindSkillsExtension(serverName, client);
+
     logger.info(`MCP client initialized successfully for server: ${serverName}`);
     return connector;
+  }
+
+  private bindSkillsExtension(serverName: string, client: MCPClient): void {
+    try {
+      const capability = getSkillsExtensionCapability((client.initializeResult as { capabilities?: unknown } | undefined)?.capabilities);
+      if (!capability) {
+        return;
+      }
+      logger.info(`MCP server '${serverName}' serves skills over MCP`);
+      this.mcpSkills.bindClient(serverName, client);
+      void this.mcpSkills
+        .refreshListing(serverName, client)
+        .then((entries) => logger.debug(`Listed ${entries.length} skills from MCP server: ${serverName}`))
+        .catch((error) => logger.warn(`Failed to list skills from MCP server ${serverName}:`, error));
+    } catch (error) {
+      logger.warn(`Failed to check skills extension for MCP server ${serverName}:`, error);
+    }
+  }
+
+  getMcpSkillEntries(): { serverName: string; entry: McpSkillEntry }[] {
+    return this.mcpSkills.getSkillEntries();
+  }
+
+  async activateMcpSkill(serverName: string, uri: string, approvedManifestHash?: string): Promise<McpSkillResult> {
+    return this.mcpSkills.activateSkill(serverName, uri, approvedManifestHash);
+  }
+
+  async readMcpSkillFile(serverName: string, uri: string, relativePath: string): Promise<McpSkillResult> {
+    return this.mcpSkills.readSkillFile(serverName, uri, relativePath);
   }
 
   async getMcpServerTools(serverName: string, config?: McpServerConfig): Promise<McpTool[] | null> {
@@ -879,6 +914,35 @@ export class McpManager {
     }
     logger.warn(`No MCP client promise found for server: ${serverName}`);
     return null;
+  }
+
+  async getMcpServerSkills(serverName: string, config?: McpServerConfig): Promise<McpSkill[] | null> {
+    let connectorPromise = this.getPooledConnector('global', serverName);
+    if (!connectorPromise && config) {
+      connectorPromise = this.initMcpConnector(null, null, serverName, config!);
+      this.setPooledConnector('global', serverName, connectorPromise, config);
+    }
+    if (!connectorPromise) {
+      logger.warn(`No MCP client promise found for server: ${serverName}`);
+      return null;
+    }
+    try {
+      const connector = await connectorPromise;
+      const capability = getSkillsExtensionCapability((connector.client.initializeResult as { capabilities?: unknown } | undefined)?.capabilities);
+      if (!capability) {
+        return null;
+      }
+      const entries = await this.mcpSkills.refreshListing(serverName, connector.client);
+      return entries.map((entry) => ({
+        name: String(entry.frontmatter.name ?? ''),
+        description: typeof entry.frontmatter.description === 'string' ? entry.frontmatter.description : '',
+        uri: entry.uri,
+        fileCount: Array.isArray(entry.resources) ? entry.resources.length : null,
+      }));
+    } catch (error) {
+      logger.error(`Error retrieving skills for MCP server ${serverName}, client promise rejected:`, error);
+      throw error;
+    }
   }
 
   async getOAuthStatus(config: McpServerConfig): Promise<McpOAuthStatusData> {
@@ -947,6 +1011,7 @@ export class McpManager {
           const connector = await connectorPromise;
           await connector.client.close();
           delete this.toolsCache.servers[connector.serverName];
+          this.mcpSkills.unbindClient(connector.serverName);
         } catch {
           const serverName = poolKey.slice(poolKey.indexOf(':') + 1);
           delete this.toolsCache.servers[serverName];
@@ -1071,6 +1136,7 @@ export class McpManager {
       }
       this.mcpConnectors.delete(poolKey);
       this.connectorServerUrls.delete(poolKey);
+      this.mcpSkills.unbindClient(serverName);
     }
 
     delete this.toolsCache.servers[serverName];

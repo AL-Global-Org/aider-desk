@@ -24,6 +24,7 @@ import {
   SystemLogsResponse,
   McpOAuthStatusData,
   McpServerConfig,
+  McpSkill,
   McpTool,
   MemoryEmbeddingProgress,
   MemoryEntry,
@@ -197,6 +198,7 @@ export interface ApplicationAPI {
   clearAllTodos: (baseDir: string, taskId: string) => Promise<TodoItem[]>;
 
   loadMcpServerTools: (serverName: string, config?: McpServerConfig, projectDir?: string) => Promise<McpTool[] | null>;
+  loadMcpServerSkills: (serverName: string, config?: McpServerConfig, projectDir?: string) => Promise<McpSkill[] | null>;
   reloadMcpServers: (projectDir?: string, force?: boolean) => Promise<void>;
   reloadMcpServer: (serverName: string, config: McpServerConfig) => Promise<McpTool[]>;
   getMcpOAuthStatus: (serverName: string, config?: McpServerConfig, projectDir?: string) => Promise<McpOAuthStatusData>;

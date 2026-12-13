@@ -1046,6 +1046,13 @@ export interface McpTool {
   inputSchema: McpToolInputSchema;
 }
 
+export interface McpSkill {
+  name: string;
+  description: string;
+  uri: string;
+  fileCount: number | null;
+}
+
 export enum McpServerScope {
   /** One connector per task working directory. Use for working-directory-dependent servers to keep worktree tasks isolated. */
   Task = 'task',
@@ -1508,7 +1515,7 @@ export interface ChangeRequestItem {
   userComment: string;
 }
 
-export type SkillLocation = 'global' | 'project' | 'builtin' | 'extension';
+export type SkillLocation = 'global' | 'project' | 'builtin' | 'extension' | 'mcp';
 
 export interface SkillDefinition {
   name: string;
@@ -1519,6 +1526,8 @@ export interface SkillDefinition {
   activated?: boolean;
   disableModelInvocation?: boolean;
   userInvocable?: boolean;
+  mcpServer?: string;
+  uri?: string;
 }
 
 export interface SkillsUpdatedData {

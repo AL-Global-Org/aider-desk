@@ -16,6 +16,8 @@
 - fixed user-renamed worktree branch being overwritten when a task name was auto-generated from the first prompt
 - changed the task run_prompt tool to queue new instructions on already-running tasks instead of rejecting them, waiting for completion in wait_for_finish mode
 - updated prompt execution to return ordered messages, including tool calls and results
+- added Skills over MCP support: skills served by MCP servers declaring the skills extension are discovered and merged into the agent skill set, activated with origin-bound approval and SHA-256 manifest verification, with supporting files read through the activate_skill tool
+- reworked the MCP servers settings view with Config/Tools/Skills tabs showing tools and skills counts, inline server configuration editing and OAuth auth controls on the Config tab, and removed the separate edit mode
 
 ## [0.95.0]
 

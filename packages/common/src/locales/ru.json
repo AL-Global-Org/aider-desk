@@ -1534,6 +1534,7 @@
     "projectSkill": "Проектный навык",
     "builtinSkill": "Встроенный навык",
     "extensionSkill": "Навык расширения",
+    "mcpSkill": "MCP-навык (сервер: {{server}})",
     "manualSkillOnly": "Только ручной вызов (disable-model-invocation)",
     "agentSkillOnly": "Только для агента (user-invocable: false)",
     "disableRuleFile": "Отключить файл правил",
@@ -1639,6 +1640,23 @@
     "servers": "MCP-серверы",
     "selectServer": "Выберите MCP-сервер из списка, чтобы просмотреть его инструменты",
     "reloadServer": "Перезагрузить сервер",
+    "tabs": {
+      "config": "Конфигурация",
+      "tools": "Инструменты",
+      "skills": "Навыки"
+    },
+    "serverName": "Имя сервера",
+    "skillFiles_one": "{{count}} файл",
+    "skillFiles_few": "{{count}} файла",
+    "skillFiles_many": "{{count}} файлов",
+    "skillsCount_one": "{{count}} навык",
+    "skillsCount_few": "{{count}} навыка",
+    "skillsCount_many": "{{count}} навыков",
+    "skillsCount_other": "{{count}} навыков",
+    "skillFiles_other": "{{count}} файлов",
+    "noSkillsFound": "Навыки не найдены. Проверьте конфигурацию.",
+    "noSkillsExtension": "Этот сервер не предоставляет навыки через MCP.",
+    "oauthRequiredHint": "Этот сервер требует аутентификации. Подключите его на вкладке «Общее».",
     "reload": "Перезагрузить",
     "tools": "Инструменты",
     "all": "Все",
@@ -2223,7 +2241,7 @@
     "openProjectFolder": "Открыть папку проекта",
     "openInNewWindow": "Открыть в новом окне",
     "copyLink": "Копировать ссылку",
-      "copyModelId": "Копировать ID модели"
+    "copyModelId": "Копировать ID модели"
   },
   "menu": {
     "file": {

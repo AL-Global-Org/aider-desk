@@ -340,6 +340,10 @@ export const setupIpcHandlers = (eventsHandler: EventsHandler, serverController:
     return await eventsHandler.loadMcpServerTools(serverName, config, projectDir);
   });
 
+  ipcMain.handle('load-mcp-server-skills', async (_, serverName: string, config?: McpServerConfig, projectDir?: string) => {
+    return await eventsHandler.loadMcpServerSkills(serverName, config, projectDir);
+  });
+
   ipcMain.handle('reload-mcp-servers', async (_, projectDir?: string, force = false) => {
     await eventsHandler.reloadMcpServers(projectDir, force);
   });

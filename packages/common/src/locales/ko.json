@@ -1534,6 +1534,7 @@
     "projectSkill": "프로젝트 스킬",
     "builtinSkill": "내장 스킬",
     "extensionSkill": "확장 스킬",
+    "mcpSkill": "MCP 스킬 (서버: {{server}})",
     "manualSkillOnly": "수동 호출 전용 (disable-model-invocation)",
     "agentSkillOnly": "에이전트 전용 (user-invocable: false)",
     "disableRuleFile": "규칙 파일 비활성화",
@@ -1639,6 +1640,19 @@
     "servers": "MCP 서버",
     "selectServer": "목록에서 MCP 서버를 선택하여 도구를 확인하세요",
     "reloadServer": "서버 다시 로드",
+    "tabs": {
+      "config": "구성",
+      "tools": "도구",
+      "skills": "스킬"
+    },
+    "serverName": "서버 이름",
+    "skillFiles_one": "파일 {{count}}개",
+    "skillFiles_other": "파일 {{count}}개",
+    "skillsCount_one": "스킬 {{count}}개",
+    "skillsCount_other": "스킬 {{count}}개",
+    "noSkillsFound": "스킬을 찾을 수 없습니다. 설정을 확인하세요.",
+    "noSkillsExtension": "이 서버는 MCP를 통해 스킬을 제공하지 않습니다.",
+    "oauthRequiredHint": "이 서버는 인증이 필요합니다. 일반 탭에서 연결하세요.",
     "reload": "새로고침",
     "tools": "도구",
     "all": "전체",
@@ -2223,7 +2237,7 @@
     "openProjectFolder": "프로젝트 폴더 열기",
     "openInNewWindow": "새 창에서 열기",
     "copyLink": "링크 복사",
-      "copyModelId": "모델 ID 복사"
+    "copyModelId": "모델 ID 복사"
   },
   "menu": {
     "file": {

@@ -1,4 +1,4 @@
-import { BiPencil, BiRefresh, BiTrash } from 'react-icons/bi';
+import { BiRefresh, BiTrash } from 'react-icons/bi';
 import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
 
@@ -11,11 +11,10 @@ type Props = {
   error?: string | null;
   onClick: (name: string) => void;
   onRefresh: (name: string) => void;
-  onEdit: (name: string) => void;
   onRemove: (name: string) => void;
 };
 
-export const McpServerSidebarItem = ({ serverName, isSelected, error, onClick, onRefresh, onEdit, onRemove }: Props) => {
+export const McpServerSidebarItem = ({ serverName, isSelected, error, onClick, onRefresh, onRemove }: Props) => {
   const { t } = useTranslation();
 
   const menuOptions: MenuOption[] = [
@@ -23,11 +22,6 @@ export const McpServerSidebarItem = ({ serverName, isSelected, error, onClick, o
       label: t('mcp.reload'),
       action: () => onRefresh(serverName),
       icon: <BiRefresh className="w-4 h-4" />,
-    },
-    {
-      label: t('common.edit'),
-      action: () => onEdit(serverName),
-      icon: <BiPencil className="w-4 h-4" />,
     },
     {
       label: t('common.remove'),

@@ -8,9 +8,19 @@ import { ContextAssistantMessage, ContextMessage, ContextToolMessage, SkillDefin
 
 import type { Project } from '@/project';
 import type { Task } from '@/task';
+import type { McpManager } from '@/agent';
 
 import { AIDER_DESK_BUILTIN_SKILLS_DIR, AIDER_DESK_DIR, AIDER_DESK_HOME_DIR } from '@/constants';
 import { ExtensionManager } from '@/extensions/extension-manager';
+import logger from '@/logger';
+
+export interface McpSkillActivation {
+  ok: boolean;
+  message?: string;
+  needsApproval?: boolean;
+  manifestHash?: string;
+  content?: string;
+}
 
 const SKILLS_DIR_NAME = 'skills';
 const SKILL_MARKDOWN_FILE = 'SKILL.md';
@@ -122,11 +132,13 @@ const loadSkillsFromDir = async (skillsRootDir: string, location: SkillLocation)
 
 export class SkillManager {
   private extensionManager: ExtensionManager | undefined;
+  private mcpManager: McpManager | undefined;
   private project: Project;
 
-  constructor(project: Project, extensionManager?: ExtensionManager) {
+  constructor(project: Project, extensionManager?: ExtensionManager, mcpManager?: McpManager) {
     this.project = project;
     this.extensionManager = extensionManager;
+    this.mcpManager = mcpManager;
   }
 
   async loadAllSkills(): Promise<Skill[]> {
@@ -143,7 +155,9 @@ export class SkillManager {
       loadSkillsFromDir(AIDER_DESK_BUILTIN_SKILLS_DIR, 'builtin'),
     ]);
 
-    const allSkills = [...extensionSkills, ...projectSkills, ...globalSkills, ...builtinSkills];
+    const localSkills = [...extensionSkills, ...projectSkills, ...globalSkills, ...builtinSkills];
+    const mcpSkills = this.loadMcpSkills(localSkills);
+    const allSkills = [...localSkills, ...mcpSkills];
 
     const seen = new Set<string>();
     const deduped: Skill[] = [];
@@ -155,6 +169,40 @@ export class SkillManager {
     }
 
     return deduped;
+  }
+
+  private loadMcpSkills(localSkills: Skill[]): Skill[] {
+    if (!this.mcpManager) {
+      return [];
+    }
+
+    const localNames = new Set(localSkills.map((skill) => skill.name));
+    const skills: Skill[] = [];
+
+    for (const { serverName, entry } of this.mcpManager.getMcpSkillEntries()) {
+      const name = typeof entry.frontmatter.name === 'string' ? entry.frontmatter.name : undefined;
+      const description = typeof entry.frontmatter.description === 'string' ? entry.frontmatter.description : undefined;
+      if (!name || !description) {
+        continue;
+      }
+      if (localNames.has(name)) {
+        logger.warn(`Skipping MCP skill '${name}' from server '${serverName}': a local skill with the same name exists`);
+        continue;
+      }
+      localNames.add(name);
+
+      skills.push({
+        name,
+        description,
+        location: 'mcp',
+        mcpServer: serverName,
+        uri: entry.uri,
+        disableModelInvocation: parseBooleanFrontMatterField(entry.frontmatter['disable-model-invocation'], false),
+        userInvocable: parseBooleanFrontMatterField(entry.frontmatter['user-invocable'], true),
+      });
+    }
+
+    return skills;
   }
 
   async getSkills(contextMessages?: ContextMessage[]): Promise<Skill[]> {
@@ -182,6 +230,11 @@ export class SkillManager {
       return null;
     }
 
+    if (skill.location === 'mcp' && skill.mcpServer && skill.uri) {
+      const activation = await this.activateMcpSkill(skill, undefined);
+      return activation.ok ? (activation.content ?? null) : null;
+    }
+
     if (skill.content) {
       return skill.content;
     }
@@ -196,6 +249,52 @@ export class SkillManager {
     }
 
     return null;
+  }
+
+  private async activateMcpSkill(skill: Skill, approvedManifestHash: string | undefined): Promise<McpSkillActivation> {
+    if (!this.mcpManager || !skill.mcpServer || !skill.uri) {
+      return { ok: false, message: `MCP skill '${skill.name}' has no originating server.` };
+    }
+
+    const result = await this.mcpManager.activateMcpSkill(skill.mcpServer, skill.uri, approvedManifestHash);
+    if (result.ok) {
+      return { ok: true, content: result.content, manifestHash: result.manifestHash };
+    }
+    if (result.reason === 'needs-approval') {
+      return { ok: false, needsApproval: true, manifestHash: result.manifestHash };
+    }
+    return { ok: false, message: result.message ?? 'Failed to activate MCP skill.' };
+  }
+
+  async prepareMcpSkill(skillName: string): Promise<McpSkillActivation> {
+    const skills = await this.loadAllSkills();
+    const skill = skills.find((s) => s.name === skillName);
+    if (!skill || skill.location !== 'mcp') {
+      return { ok: false, message: `Skill '${skillName}' is not an MCP-served skill.` };
+    }
+    return this.activateMcpSkill(skill, undefined);
+  }
+
+  async loadMcpSkill(skillName: string, approvedManifestHash: string): Promise<McpSkillActivation> {
+    const skills = await this.loadAllSkills();
+    const skill = skills.find((s) => s.name === skillName);
+    if (!skill || skill.location !== 'mcp') {
+      return { ok: false, message: `Skill '${skillName}' is not an MCP-served skill.` };
+    }
+    return this.activateMcpSkill(skill, approvedManifestHash);
+  }
+
+  async readMcpSkillFile(skillName: string, relativePath: string): Promise<McpSkillActivation> {
+    const skills = await this.loadAllSkills();
+    const skill = skills.find((s) => s.name === skillName);
+    if (!skill || skill.location !== 'mcp' || !skill.mcpServer || !skill.uri) {
+      return { ok: false, message: `Skill '${skillName}' is not an MCP-served skill. Supporting files can only be read from MCP-served skills.` };
+    }
+    const result = await this.mcpManager!.readMcpSkillFile(skill.mcpServer, skill.uri, relativePath);
+    if (result.ok) {
+      return { ok: true, content: result.content };
+    }
+    return { ok: false, message: result.message ?? 'Failed to read skill file.' };
   }
 
   getActivatedSkillNames(contextMessages: ContextMessage[]): Set<string> {

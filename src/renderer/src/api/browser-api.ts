@@ -21,6 +21,7 @@ import {
   SystemLogsResponse,
   McpOAuthStatusData,
   McpServerConfig,
+  McpSkill,
   McpTool,
   MessageRemovedData,
   Mode,
@@ -773,6 +774,9 @@ export class BrowserApi implements ApplicationAPI {
   }
   loadMcpServerTools(serverName: string, config?: McpServerConfig, projectDir?: string): Promise<McpTool[] | null> {
     return this.post('/mcp/tools', { serverName, config, projectDir });
+  }
+  loadMcpServerSkills(serverName: string, config?: McpServerConfig, projectDir?: string): Promise<McpSkill[] | null> {
+    return this.post('/mcp/skills', { serverName, config, projectDir });
   }
   reloadMcpServers(projectDir?: string, force = false): Promise<void> {
     return this.post('/mcp/reload', { projectDir, force });

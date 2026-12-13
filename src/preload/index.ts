@@ -149,6 +149,8 @@ const api: ApplicationAPI = {
 
   loadMcpServerTools: (serverName, config?: McpServerConfig, projectDir?: string) =>
     ipcRenderer.invoke('load-mcp-server-tools', serverName, config, projectDir),
+  loadMcpServerSkills: (serverName: string, config?: McpServerConfig, projectDir?: string) =>
+    ipcRenderer.invoke('load-mcp-server-skills', serverName, config, projectDir),
   reloadMcpServers: (projectDir?: string, force = false) => ipcRenderer.invoke('reload-mcp-servers', projectDir, force),
   reloadMcpServer: (serverName: string, config: McpServerConfig) => ipcRenderer.invoke('reload-mcp-server', serverName, config),
   getMcpOAuthStatus: (serverName: string, config?: McpServerConfig, projectDir?: string) =>

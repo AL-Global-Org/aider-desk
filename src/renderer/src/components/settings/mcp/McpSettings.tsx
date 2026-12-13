@@ -1,13 +1,13 @@
 import { Dispatch, SetStateAction, useCallback, useEffect, useMemo, useState } from 'react';
-import { McpServerConfig, McpServersData, McpTool, ProjectData } from '@common/types';
+import { McpServerConfig, McpServersData, McpSkill, McpTool, ProjectData } from '@common/types';
 import { extractIpcErrorMessage } from '@common/utils';
 import { useTranslation } from 'react-i18next';
-import { FaPencilAlt, FaPlus, FaSyncAlt } from 'react-icons/fa';
+import { FaPlus, FaSyncAlt } from 'react-icons/fa';
 import { AnimatePresence, motion } from 'framer-motion';
 import { RiMenuUnfold4Line } from 'react-icons/ri';
 import { HiXMark } from 'react-icons/hi2';
 
-import { McpServer, McpServerForm } from './McpServerForm';
+import { McpServerForm } from './McpServerForm';
 import { McpServerSidebarItem } from './McpServerSidebarItem';
 import { McpServerToolsPanel } from './McpServerToolsPanel';
 
@@ -26,6 +26,12 @@ type ServerToolsState = {
   error: string | null;
 };
 
+type ServerSkillsState = {
+  skills: McpSkill[] | null;
+  loading: boolean;
+  error: string | null;
+};
+
 type Props = {
   mcpServers?: McpServersData;
   setMcpServers?: Dispatch<SetStateAction<McpServersData>>;
@@ -36,16 +42,15 @@ type Props = {
 export const McpSettings = ({ mcpServers, setMcpServers, openProjects = [], selectedMcpContext }: Props) => {
   const { t } = useTranslation();
   const api = useApi();
-  const { getScopedServers, addServer, updateServer, removeServer, replaceServers } = useMcpServers();
+  const { getScopedServers, addServer, updateServer, removeServer } = useMcpServers();
   const { isMobile } = useResponsive();
   const [isListSidebarOpen, , hideListSidebar, toggleListSidebar] = useBooleanState();
 
   const [isAddingServer, setIsAddingServer] = useState(false);
-  const [editingServer, setEditingServer] = useState<McpServer | null>(null);
-  const [isEditingServersConfig, setIsEditingServersConfig] = useState(false);
   const [selectedServerName, setSelectedServerName] = useState<string | null>(null);
   const [toolsReloadTrigger, setToolsReloadTrigger] = useState(0);
   const [serversTools, setServersTools] = useState<Record<string, ServerToolsState>>({});
+  const [selectedServerSkills, setSelectedServerSkills] = useState<ServerSkillsState>({ skills: null, loading: false, error: null });
 
   const contexts = useMemo(() => ['global', ...openProjects.map((p) => p.baseDir)], [openProjects]);
   const [mcpContext, setMcpContext] = useState<string>(selectedMcpContext || 'global');
@@ -80,12 +85,13 @@ export const McpSettings = ({ mcpServers, setMcpServers, openProjects = [], sele
   const serverEntries = Object.entries(servers);
 
   // Fall back to the first server when the selection is invalid or missing
-  const selectedServer =
-    selectedServerName && servers[selectedServerName]
-      ? { name: selectedServerName, config: servers[selectedServerName] }
-      : serverEntries.length > 0
-        ? { name: serverEntries[0][0], config: serverEntries[0][1] }
-        : null;
+  const selectedServerNameEffective =
+    selectedServerName && servers[selectedServerName] ? selectedServerName : serverEntries.length > 0 ? serverEntries[0][0] : null;
+  const selectedServer = useMemo(
+    () => (selectedServerNameEffective ? { name: selectedServerNameEffective, config: servers[selectedServerNameEffective] } : null),
+    [selectedServerNameEffective, servers],
+  );
+  const selectedServerInfo = selectedServer;
   const activeServerName = selectedServer?.name ?? null;
 
   // Load tools for all servers in the current context to reflect their status
@@ -116,6 +122,33 @@ export const McpSettings = ({ mcpServers, setMcpServers, openProjects = [], sele
       cancelled = true;
     };
   }, [api, projectDir, servers, toolsReloadTrigger]);
+
+  // Load skills for the selected server only — skills/list is per-server and not needed for the sidebar
+  useEffect(() => {
+    if (!selectedServerInfo) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setSelectedServerSkills({ skills: null, loading: false, error: null });
+      return;
+    }
+    const { name, config } = selectedServerInfo;
+    let cancelled = false;
+    setSelectedServerSkills({ skills: null, loading: true, error: null });
+    void api
+      .loadMcpServerSkills(name, config, projectDir)
+      .then((loadedSkills) => {
+        if (!cancelled) {
+          setSelectedServerSkills({ skills: loadedSkills, loading: false, error: null });
+        }
+      })
+      .catch((loadError) => {
+        if (!cancelled) {
+          setSelectedServerSkills({ skills: null, loading: false, error: extractIpcErrorMessage(loadError) });
+        }
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [api, projectDir, selectedServerInfo, toolsReloadTrigger]);
 
   const handleAddServer = useCallback(
     (name: string, config: McpServerConfig) => {
@@ -189,27 +222,6 @@ export const McpSettings = ({ mcpServers, setMcpServers, openProjects = [], sele
     [setMcpServers, projectDir, removeServer],
   );
 
-  const handleReplaceServers = useCallback(
-    (replacement: Record<string, McpServerConfig>) => {
-      if (setMcpServers) {
-        setMcpServers((prev) =>
-          projectDir
-            ? {
-                ...prev,
-                projectServers: {
-                  ...prev.projectServers,
-                  [projectDir]: replacement,
-                },
-              }
-            : { ...prev, global: replacement },
-        );
-      } else {
-        void replaceServers(replacement, projectDir);
-      }
-    },
-    [setMcpServers, projectDir, replaceServers],
-  );
-
   const handleReloadServer = useCallback(
     (name: string) => {
       const config = servers[name];
@@ -235,6 +247,7 @@ export const McpSettings = ({ mcpServers, setMcpServers, openProjects = [], sele
             [name]: { tools: null, loading: false, error: errorMessage },
           }));
         });
+      setToolsReloadTrigger((prev) => prev + 1);
     },
     [api, servers],
   );
@@ -252,47 +265,17 @@ export const McpSettings = ({ mcpServers, setMcpServers, openProjects = [], sele
   const handleSave = (savedServers: Record<string, McpServerConfig>) => {
     if (isAddingServer) {
       Object.entries(savedServers).forEach(([name, config]) => handleAddServer(name, config));
-    } else if (editingServer) {
-      const oldName = editingServer.name;
-      const newNames = Object.keys(savedServers);
-      if (newNames.length === 1) {
-        handleUpdateServer(oldName, newNames[0], savedServers[newNames[0]]);
-      } else {
-        handleRemoveServer(oldName);
-        Object.entries(savedServers).forEach(([name, config]) => handleAddServer(name, config));
-      }
-    } else if (isEditingServersConfig) {
-      handleReplaceServers(savedServers);
     }
 
     setIsAddingServer(false);
-    setEditingServer(null);
-    setIsEditingServersConfig(false);
   };
 
   const handleCancel = () => {
     setIsAddingServer(false);
-    setEditingServer(null);
-    setIsEditingServersConfig(false);
   };
 
-  if (isAddingServer || editingServer || isEditingServersConfig) {
-    return (
-      <McpServerForm
-        onSave={handleSave}
-        onCancel={handleCancel}
-        servers={
-          isEditingServersConfig
-            ? Object.entries(servers).map(([name, config]) => ({
-                name,
-                config,
-              }))
-            : editingServer
-              ? [editingServer]
-              : undefined
-        }
-      />
-    );
+  if (isAddingServer) {
+    return <McpServerForm onSave={handleSave} onCancel={handleCancel} />;
   }
 
   const selectedServerData = selectedServer ? serversTools[selectedServer.name] : undefined;
@@ -326,7 +309,6 @@ export const McpSettings = ({ mcpServers, setMcpServers, openProjects = [], sele
               error={serversTools[serverName]?.error ?? null}
               onClick={handleSelectServer}
               onRefresh={handleReloadServer}
-              onEdit={(name) => setEditingServer({ name, config: servers[name] })}
               onRemove={handleRemove}
             />
           ))
@@ -338,14 +320,6 @@ export const McpSettings = ({ mcpServers, setMcpServers, openProjects = [], sele
         <Button onClick={() => setIsAddingServer(true)} variant="text" size="sm" color="primary" className="text-xs">
           <FaPlus className="mr-1.5 w-3 h-3" /> {t('settings.agent.addMcpServer')}
         </Button>
-        {serverEntries.length > 0 && (
-          <IconButton
-            icon={<FaPencilAlt className="w-3.5 h-3.5 text-button-primary" />}
-            onClick={() => setIsEditingServersConfig(true)}
-            tooltip={t('settings.agent.editConfig')}
-            className="p-2 rounded hover:bg-button-primary-subtle"
-          />
-        )}
         {serverEntries.length > 0 && (
           <IconButton
             icon={<FaSyncAlt className="w-3.5 h-3.5" />}
@@ -402,16 +376,14 @@ export const McpSettings = ({ mcpServers, setMcpServers, openProjects = [], sele
             serverName={selectedServer.name}
             config={selectedServer.config}
             tools={selectedServerData?.tools ?? null}
+            skills={selectedServerSkills.skills}
             loading={selectedServerData?.loading ?? true}
+            skillsLoading={selectedServerSkills.loading}
+            skillsError={selectedServerSkills.error}
             error={selectedServerData?.error ?? null}
             onReload={() => handleReloadServer(selectedServer.name)}
-            onEdit={() =>
-              setEditingServer({
-                name: selectedServer.name,
-                config: selectedServer.config,
-              })
-            }
             onRemove={() => handleRemove(selectedServer.name)}
+            onUpdateServer={handleUpdateServer}
           />
         ) : (
           <div className="flex items-center justify-center h-full text-xs">

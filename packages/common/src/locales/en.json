@@ -1534,6 +1534,7 @@
     "projectSkill": "Project skill",
     "builtinSkill": "Built-in skill",
     "extensionSkill": "Extension skill",
+    "mcpSkill": "MCP skill (server: {{server}})",
     "manualSkillOnly": "Manual invocation only (disable-model-invocation)",
     "agentSkillOnly": "Agent-only skill (user-invocable: false)",
     "disableRuleFile": "Disable rule file",
@@ -1639,6 +1640,19 @@
     "servers": "MCP servers",
     "selectServer": "Select an MCP server from the list to view its tools",
     "reloadServer": "Reload server",
+    "tabs": {
+      "config": "Config",
+      "tools": "Tools",
+      "skills": "Skills"
+    },
+    "serverName": "Server name",
+    "skillFiles_one": "{{count}} file",
+    "skillFiles_other": "{{count}} files",
+    "skillsCount_one": "{{count}} skill",
+    "skillsCount_other": "{{count}} skills",
+    "noSkillsFound": "No skills could be found. Check your configuration.",
+    "noSkillsExtension": "This server does not serve skills over MCP.",
+    "oauthRequiredHint": "This server requires authentication. Connect it on the General tab.",
     "reload": "Reload",
     "tools": "Tools",
     "all": "All",
@@ -2223,7 +2237,7 @@
     "openProjectFolder": "Open project folder",
     "openInNewWindow": "Open in new window",
     "copyLink": "Copy Link",
-      "copyModelId": "Copy Model ID"
+    "copyModelId": "Copy Model ID"
   },
   "menu": {
     "file": {

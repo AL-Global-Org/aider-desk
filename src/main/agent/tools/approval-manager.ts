@@ -51,6 +51,7 @@ export class ApprovalManager {
     text: string,
     subject?: string,
     approvedBySettings = false,
+    forceAsk = false,
   ): Promise<[boolean, string | undefined]> {
     const extensionResult = await this.task.dispatchExtensionEvent('onToolApproval', { toolName, input });
     if (extensionResult.blocked) {
@@ -60,10 +61,10 @@ export class ApprovalManager {
       return [true, undefined];
     }
 
-    return this.handleApproval(key, text, subject, approvedBySettings);
+    return this.handleApproval(key, text, subject, approvedBySettings, forceAsk);
   }
 
-  async handleApproval(key: string, text: string, subject?: string, approvedBySettings = false): Promise<[boolean, string | undefined]> {
+  async handleApproval(key: string, text: string, subject?: string, approvedBySettings = false, forceAsk = false): Promise<[boolean, string | undefined]> {
     const extensionResult = await this.task.dispatchExtensionEvent('onHandleApproval', { key, text, subject });
     if (extensionResult.blocked) {
       return [false, undefined];
@@ -80,7 +81,7 @@ export class ApprovalManager {
     }
 
     const isApprovedFromSet =
-      this.alwaysApproveForRunKeys.has(key) || (this.profile.toolApprovals[key] || ToolApprovalState.Always) === ToolApprovalState.Always;
+      this.alwaysApproveForRunKeys.has(key) || (!forceAsk && (this.profile.toolApprovals[key] || ToolApprovalState.Always) === ToolApprovalState.Always);
     if (isApprovedFromSet) {
       return [true, undefined]; // Pre-approved
     }

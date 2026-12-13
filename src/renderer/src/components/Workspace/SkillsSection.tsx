@@ -3,7 +3,7 @@ import { Activity, useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HiX } from 'react-icons/hi';
 import { MdOutlinePublic, MdOutlineRefresh, MdOutlineSmartToy, MdOutlineTouchApp } from 'react-icons/md';
-import { RiPlayCircleLine, RiRocketLine, RiRobot2Line } from 'react-icons/ri';
+import { RiPlugLine, RiPlayCircleLine, RiRocketLine, RiRobot2Line } from 'react-icons/ri';
 import { VscFileCode } from 'react-icons/vsc';
 import { motion } from 'framer-motion';
 import { clsx } from 'clsx';
@@ -11,13 +11,16 @@ import { clsx } from 'clsx';
 import { SectionHeader } from './SectionHeader';
 import { SectionLoading } from './SectionLoading';
 
+import type { TFunction } from 'i18next';
+
 import { Tooltip } from '@/components/ui/Tooltip';
 import { TriStateCheckbox } from '@/components/common/TriStateCheckbox';
 import { useApi } from '@/contexts/ApiContext';
 import { useProjectSettings } from '@/contexts/ProjectSettingsContext';
 import { useFileEditorStore } from '@/stores/fileEditorStore';
 
-const getSkillLocationIcon = (location: string, t: (key: string) => string) => {
+const getSkillLocationIcon = (skill: SkillDefinition, t: TFunction) => {
+  const location = skill.location;
   if (location === 'global') {
     return (
       <Tooltip content={t('contextFiles.globalSkill')}>
@@ -43,6 +46,13 @@ const getSkillLocationIcon = (location: string, t: (key: string) => string) => {
     return (
       <Tooltip content={t('contextFiles.extensionSkill')}>
         <RiRocketLine className="w-3.5 h-3.5 text-text-muted-light flex-shrink-0" />
+      </Tooltip>
+    );
+  }
+  if (location === 'mcp') {
+    return (
+      <Tooltip content={t('contextFiles.mcpSkill', { server: skill.mcpServer ?? '' })}>
+        <RiPlugLine className="w-3.5 h-3.5 text-text-muted-light flex-shrink-0" />
       </Tooltip>
     );
   }
@@ -244,7 +254,7 @@ export const SkillsSection = ({ baseDir, taskId, isOpen, totalStats, visitedSect
                     </Tooltip>
                   </div>
                   <div className="flex items-center gap-1 flex-shrink-0">
-                    {getSkillLocationIcon(skill.location, t)}
+                    {getSkillLocationIcon(skill, t)}
                     {getSkillInvocationIcon(skill, t)}
                     {skill.activated ? (
                       <Tooltip content={t('contextFiles.skillDeactivate')}>

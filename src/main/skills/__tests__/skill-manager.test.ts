@@ -15,6 +15,8 @@ vi.mock('uuid', () => ({
   v4: vi.fn(() => 'test-uuid'),
 }));
 
+vi.mock('@/logger', () => ({ default: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } }));
+
 vi.mock('@/constants', () => ({
   AIDER_DESK_HOME_DIR: '/home/.aider-desk',
   AIDER_DESK_DIR: '.aider-desk',

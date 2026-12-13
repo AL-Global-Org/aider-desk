@@ -248,7 +248,7 @@ export class Task {
     this.taskDataPath = path.join(this.project.baseDir, AIDER_DESK_TASKS_DIR, this.taskId, 'settings.json');
     this.contextManager = new ContextManager(this, this.taskId);
     this.durabilityManager = new DurabilityManager(dataManager, project.baseDir, taskId);
-    this.skillManager = new SkillManager(project, extensionManager);
+    this.skillManager = new SkillManager(project, extensionManager, this.mcpManager);
     this.agent = new Agent(
       this.store,
       this.agentProfileManager,

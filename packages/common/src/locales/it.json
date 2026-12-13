@@ -1530,6 +1530,7 @@
     "projectSkill": "Skill di progetto",
     "builtinSkill": "Skill integrata",
     "extensionSkill": "Skill di estensione",
+    "mcpSkill": "Skill MCP (server: {{server}})",
     "manualSkillOnly": "Solo invocazione manuale (disable-model-invocation)",
     "agentSkillOnly": "Skill solo per agente (user-invocable: false)",
     "disableRuleFile": "Disabilita file regola",
@@ -1635,6 +1636,21 @@
     "servers": "Server MCP",
     "selectServer": "Seleziona un server MCP dall'elenco per visualizzarne gli strumenti",
     "reloadServer": "Ricarica server",
+    "tabs": {
+      "config": "Configurazione",
+      "tools": "Strumenti",
+      "skills": "Skill"
+    },
+    "serverName": "Nome del server",
+    "skillFiles_one": "{{count}} file",
+    "skillFiles_many": "{{count}} file",
+    "skillFiles_other": "{{count}} file",
+    "skillsCount_other": "{{count}} skill",
+    "skillsCount_one": "{{count}} skill",
+    "skillsCount_many": "{{count}} skill",
+    "noSkillsFound": "Nessuna skill trovata. Controlla la configurazione.",
+    "noSkillsExtension": "Questo server non fornisce skill tramite MCP.",
+    "oauthRequiredHint": "Questo server richiede l'autenticazione. Connettiti dalla scheda Generale.",
     "reload": "Ricarica",
     "tools": "Strumenti",
     "all": "Tutti",
@@ -2219,7 +2235,7 @@
     "openProjectFolder": "Apri cartella del progetto",
     "openInNewWindow": "Apri in una nuova finestra",
     "copyLink": "Copia link",
-      "copyModelId": "Copia ID modello"
+    "copyModelId": "Copia ID modello"
   },
   "menu": {
     "file": {

@@ -84,6 +84,21 @@ export class McpApi extends BaseApi {
       }),
     );
 
+    // Load MCP server skills
+    router.post(
+      '/mcp/skills',
+      this.handleRequest(async (req, res) => {
+        const parsed = this.validateRequest(LoadMcpServerToolsSchema, req.body, res);
+        if (!parsed) {
+          return;
+        }
+
+        const { serverName, config, projectDir } = parsed;
+        const skills = await this.eventsHandler.loadMcpServerSkills(serverName, config, projectDir);
+        res.status(200).json(skills);
+      }),
+    );
+
     router.post(
       '/mcp/oauth/status',
       this.handleRequest(async (req, res) => {

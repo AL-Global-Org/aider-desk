@@ -19,6 +19,7 @@ import {
   McpOAuthStatusData,
   McpServerConfig,
   McpServersData,
+  McpSkill,
   McpTool,
   MemoryEntry,
   Mode,
@@ -628,6 +629,14 @@ export class EventsHandler {
       return null;
     }
     return await this.mcpManager.getMcpServerTools(serverName, serverConfig);
+  }
+
+  async loadMcpServerSkills(serverName: string, config?: McpServerConfig, projectDir?: string): Promise<McpSkill[] | null> {
+    const serverConfig = config ?? this.mcpConfigManager.getMergedServers(projectDir)[serverName];
+    if (!serverConfig) {
+      return null;
+    }
+    return await this.mcpManager.getMcpServerSkills(serverName, serverConfig);
   }
 
   async reloadMcpServers(projectDir?: string, force = false): Promise<void> {

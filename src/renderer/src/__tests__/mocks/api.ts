@@ -17,6 +17,7 @@ import {
   ProviderProfile,
   TodoItem,
   McpOAuthStatus,
+  McpSkill,
   McpTool,
   CloudflareTunnelStatus,
   BranchInfo,
@@ -149,6 +150,7 @@ export const createMockApi = (overrides: Partial<ApplicationAPI> = {}): MockedOb
 
     // MCP operations
     loadMcpServerTools: vi.fn((): Promise<McpTool[] | null> => Promise.resolve([])),
+    loadMcpServerSkills: vi.fn((): Promise<McpSkill[] | null> => Promise.resolve(null)),
     reloadMcpServers: vi.fn((): Promise<void> => Promise.resolve()),
     reloadMcpServer: vi.fn((): Promise<McpTool[]> => Promise.resolve([])),
     getMcpServers: vi.fn(() => Promise.resolve({ global: {}, projectServers: {} })),
