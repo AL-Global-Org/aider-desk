@@ -19,6 +19,7 @@
 - added Skills over MCP support with discovery, origin-bound approval and manifest verification
 - reworked MCP servers settings view with Config/Tools/Skills tabs, inline editing and OAuth controls
 - added triggerCommandsRefresh() to the Extension API
+- fixed extension install errors hiding the real npm output by capturing it, logging it and including it in the error message
 
 ## [0.95.0]
 

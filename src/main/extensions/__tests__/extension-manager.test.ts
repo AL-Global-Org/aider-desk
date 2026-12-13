@@ -1,10 +1,13 @@
 import fs from 'fs/promises';
+import { EventEmitter } from 'events';
+import { spawn } from 'child_process';
 
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 
 import { ExtensionManager } from '../extension-manager';
 import { ExtensionRegistry } from '../extension-registry';
 
+import type { ChildProcess } from 'child_process';
 import type { PathLike } from 'fs';
 import type { Project } from '@/project';
 import type { Task } from '@/task';
@@ -64,6 +67,11 @@ vi.mock('@/logger', () => ({
     error: vi.fn(),
     debug: vi.fn(),
   },
+}));
+
+vi.mock('child_process', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('child_process')>()),
+  spawn: vi.fn(),
 }));
 
 describe('ExtensionManager', () => {
@@ -1901,6 +1909,89 @@ describe('ExtensionManager', () => {
       expect(result[0].provider.id).toBe('provider-a');
       expect(result[1].extensionName).toBe('ext2');
       expect(result[1].provider.id).toBe('provider-b');
+    });
+  });
+
+  describe('installDependencies', () => {
+    type InstallDependenciesFn = (extensionPath: string) => Promise<void>;
+
+    const getInstallDependencies = (): InstallDependenciesFn => {
+      const installDependencies = (manager as unknown as Record<string, unknown>).installDependencies as InstallDependenciesFn;
+      return installDependencies.bind(manager);
+    };
+
+    const createMockChild = (options?: { stdout?: string; stderr?: string; exitCode?: number }) => {
+      const child = new EventEmitter() as unknown as ChildProcess;
+      const stdout = new EventEmitter();
+      const stderr = new EventEmitter();
+
+      child.stdout = stdout as unknown as ChildProcess['stdout'];
+      child.stderr = stderr as unknown as ChildProcess['stderr'];
+
+      process.nextTick(() => {
+        if (options?.stdout) {
+          stdout.emit('data', options.stdout);
+        }
+        if (options?.stderr) {
+          stderr.emit('data', options.stderr);
+        }
+        child.emit('close', options?.exitCode ?? 0);
+      });
+
+      return child;
+    };
+
+    it('resolves when npm install succeeds', async () => {
+      vi.mocked(spawn).mockReturnValue(createMockChild({ exitCode: 0 }) as never);
+
+      await expect(getInstallDependencies()('/ext/path')).resolves.toBeUndefined();
+      expect(logger.error).not.toHaveBeenCalled();
+    });
+
+    it('rejects with npm output included when install fails', async () => {
+      vi.mocked(spawn).mockReturnValue(
+        createMockChild({
+          exitCode: 1,
+          stderr: 'npm ERR! Failed to install OpenCode',
+        }) as never,
+      );
+
+      await expect(getInstallDependencies()('/ext/path')).rejects.toThrow('npm install failed with code 1:\nnpm ERR! Failed to install OpenCode');
+      expect(logger.error).toHaveBeenCalledWith(expect.stringContaining('npm ERR! Failed to install OpenCode'));
+    });
+
+    it('rejects with npm-not-found when npm is not available', async () => {
+      vi.mocked(spawn).mockReturnValue(createMockChild({ exitCode: 127 }) as never);
+
+      await expect(getInstallDependencies()('/ext/path')).rejects.toThrow('npm-not-found');
+    });
+
+    it('rejects with plain message when there is no output', async () => {
+      vi.mocked(spawn).mockReturnValue(createMockChild({ exitCode: 1 }) as never);
+
+      await expect(getInstallDependencies()('/ext/path')).rejects.toThrow('npm install failed with code 1');
+      expect(logger.error).not.toHaveBeenCalled();
+    });
+
+    it('truncates npm output in the error to the last 50 lines', async () => {
+      const lines = Array.from({ length: 60 }, (_, i) => `error line ${i}`);
+      vi.mocked(spawn).mockReturnValue(
+        createMockChild({
+          exitCode: 1,
+          stderr: lines.join('\n'),
+        }) as never,
+      );
+
+      let error: Error | undefined;
+      try {
+        await getInstallDependencies()('/ext/path');
+      } catch (e) {
+        error = e as Error;
+      }
+      expect(error?.message).toContain('npm install failed with code 1');
+      expect(error?.message).not.toContain('error line 9\n');
+      expect(error?.message).toContain('error line 59');
+      expect(logger.error).toHaveBeenCalledTimes(1);
     });
   });
 });

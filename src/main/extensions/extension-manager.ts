@@ -2165,18 +2165,35 @@ export class ExtensionManager {
     return new Promise((resolve, reject) => {
       const child = spawn('npm', ['install'], {
         cwd: extensionPath,
-        stdio: 'inherit',
+        stdio: ['ignore', 'pipe', 'pipe'],
         shell: true,
       });
+
+      let output = '';
+      const collect = (chunk: string | Buffer) => {
+        output += String(chunk);
+      };
+      child.stdout?.on('data', collect);
+      child.stderr?.on('data', collect);
 
       child.on('close', (code) => {
         if (code === 0) {
           resolve();
-        } else if (code === 127) {
-          reject(new Error('npm-not-found'));
-        } else {
-          reject(new Error(`npm install failed with code ${code}`));
+          return;
         }
+
+        if (output.trim()) {
+          logger.error(`[Extensions] npm install failed with code ${code}. Output:\n${output.trim()}`);
+        }
+
+        if (code === 127) {
+          reject(new Error('npm-not-found'));
+          return;
+        }
+
+        const outputLines = output.trim().split('\n');
+        const outputTail = outputLines.slice(-50).join('\n');
+        reject(new Error(outputTail ? `npm install failed with code ${code}:\n${outputTail}` : `npm install failed with code ${code}`));
       });
 
       child.on('error', reject);
