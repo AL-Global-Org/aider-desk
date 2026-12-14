@@ -57,7 +57,7 @@ echo ""
 echo "--- Installing dependencies ---"
 cd "$SCRIPT_DIR"
 npm install --ignore-scripts --legacy-peer-deps
-npm audit fix
+npm audit fix || echo "npm audit fix failed (unfixable vulnerabilities), continuing"
 echo ""
 
 echo "=== Build complete! ==="
