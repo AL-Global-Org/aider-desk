@@ -42,7 +42,7 @@ describe('Tasks Tools - run_prompt', () => {
     getContextMessages: vi.fn(),
     addLogMessage: vi.fn(),
   };
-  const project = { getTask: vi.fn(), getAgentProfiles: vi.fn(() => []) };
+  const project = { getTask: vi.fn(), getAgentProfiles: vi.fn(() => []), getTaskStateDefinitions: vi.fn(() => []) };
   const caller = { taskId: 'caller', getProject: () => project, addToolMessage: vi.fn() };
   const settings = { taskSettings: { autoGenerateTaskName: true } } as SettingsData;
   const profile = { toolApprovals: {} } as AgentProfile;

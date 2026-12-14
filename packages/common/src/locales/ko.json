@@ -1780,6 +1780,8 @@
       "createSubtask": "하위 작업 생성",
       "deleteTask": "작업 삭제",
       "runPrompt": "작업 실행",
+      "updateTask": "작업 업데이트",
+      "taskUpdated": "작업이 성공적으로 업데이트되었습니다",
       "searchTask": "작업 검색:",
       "inTask": "위치:",
       "searchTaskNoMatches": "일치하는 항목이 없습니다.",

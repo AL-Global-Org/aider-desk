@@ -32,6 +32,7 @@ import {
   TASKS_TOOL_RUN_PROMPT,
   TASKS_TOOL_SEARCH_TASK,
   TASKS_TOOL_SEARCH_PARENT_TASK,
+  TASKS_TOOL_UPDATE_TASK,
 } from '@common/tools';
 import {
   isCommandOutputMessage,
@@ -69,6 +70,7 @@ import { GetTaskToolMessage } from './GetTaskToolMessage';
 import { GetTaskMessageToolMessage } from './GetTaskMessageToolMessage';
 import { CreateTaskToolMessage } from './CreateTaskToolMessage';
 import { DeleteTaskToolMessage } from './DeleteTaskToolMessage';
+import { UpdateTaskToolMessage } from './UpdateTaskToolMessage';
 import { RunPromptToolMessage } from './RunPromptToolMessage';
 import { SearchTaskToolMessage } from './SearchTaskToolMessage';
 import { SearchParentTaskToolMessage } from './SearchParentTaskToolMessage';
@@ -380,6 +382,17 @@ const MessageBlockComponent = ({
           case TASKS_TOOL_SEARCH_PARENT_TASK:
             return (
               <SearchParentTaskToolMessage
+                message={toolMessage}
+                onRemove={remove}
+                compact={compact}
+                hideMessageBar={hideMessageBar}
+                onFork={onFork}
+                onRemoveUpTo={onRemoveUpTo}
+              />
+            );
+          case TASKS_TOOL_UPDATE_TASK:
+            return (
+              <UpdateTaskToolMessage
                 message={toolMessage}
                 onRemove={remove}
                 compact={compact}

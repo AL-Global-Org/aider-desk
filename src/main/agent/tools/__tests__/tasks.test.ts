@@ -29,6 +29,7 @@ describe('Tasks Tools - search_task', () => {
       deleteTask: vi.fn(),
       getTasks: vi.fn(),
       getAgentProfiles: vi.fn(() => []),
+      getTaskStateDefinitions: vi.fn(() => []),
     };
 
     mockTask = {

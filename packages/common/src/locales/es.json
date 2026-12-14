@@ -1783,6 +1783,8 @@
       "createSubtask": "Crear subtarea",
       "deleteTask": "Eliminar tarea",
       "runPrompt": "Ejecutar tarea",
+      "updateTask": "Actualizar tarea",
+      "taskUpdated": "Tarea actualizada con éxito",
       "searchTask": "Buscar en tarea:",
       "inTask": "en",
       "searchTaskNoMatches": "No hay coincidencias.",

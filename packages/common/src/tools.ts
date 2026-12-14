@@ -124,6 +124,7 @@ export const TASKS_TOOL_DELETE_TASK = 'delete_task';
 export const TASKS_TOOL_SEARCH_TASK = 'search_task';
 export const TASKS_TOOL_RUN_PROMPT = 'run_prompt';
 export const TASKS_TOOL_SEARCH_PARENT_TASK = 'search_parent_task';
+export const TASKS_TOOL_UPDATE_TASK = 'update_task';
 
 export const TASKS_TOOL_DESCRIPTIONS = {
   [TASKS_TOOL_LIST_TASKS]:
@@ -142,4 +143,6 @@ export const TASKS_TOOL_DESCRIPTIONS = {
     'Start or resume an existing task, or send it new instructions. Omit prompt to execute a prepared task using its saved prompt or resume its existing conversation without adding a new prompt. Provide prompt for follow-up instructions. executionMode: wait_for_finish (default) waits for execution to finish and returns the task state and last message; run_in_background starts execution and returns immediately. autonomyMode independently controls user approvals; set autonomous when the user requests unattended execution without user intervention. Background execution alone does not enable autonomous mode. Omit autonomyMode to preserve the existing setting. Cannot run the current task. If the task is already running, provided prompts are queued and executed after the current run finishes; resume waits for the current run to finish first.',
   [TASKS_TOOL_SEARCH_PARENT_TASK]:
     'Search content within parent task using semantic search. Use natural language queries with 2-5 descriptive words including key concepts and context. Automatically searches parent task conversation history and context files.',
+  [TASKS_TOOL_UPDATE_TASK]:
+    "Update an existing task's metadata: rename it, change its state (see the state field for the valid states of the current project), archive or unarchive it, pin or unpin it, change its autonomy mode, agent profile, or model. Provide at least one updatable field. Lifecycle-managed states (IN_PROGRESS, INTERRUPTED, DELEGATED) cannot be set manually. Returns the updated task summary.",
 } as const;

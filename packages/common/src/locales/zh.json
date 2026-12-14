@@ -1781,6 +1781,8 @@
       "createSubtask": "创建子任务",
       "deleteTask": "删除任务",
       "runPrompt": "运行任务",
+      "updateTask": "更新任务",
+      "taskUpdated": "任务更新成功",
       "searchTask": "搜索任务:",
       "inTask": "在",
       "searchTaskNoMatches": "未找到匹配项。",

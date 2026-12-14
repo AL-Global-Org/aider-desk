@@ -1781,6 +1781,8 @@
       "createSubtask": "Create subtask",
       "deleteTask": "Delete task",
       "runPrompt": "Run task",
+      "updateTask": "Update task",
+      "taskUpdated": "Task updated successfully",
       "searchTask": "Search task:",
       "inTask": "in",
       "searchTaskNoMatches": "No matches found.",

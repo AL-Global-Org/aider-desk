@@ -57,6 +57,7 @@ Persisted references (task contexts, approval state) make tool names *data contr
 
 - Always import tool/group name constants from `@common/tools`; build composite names with `TOOL_GROUP_NAME_SEPARATOR`
 - When adding a tool, define its name constant in `packages/common/src/tools.ts` and use it in schema, execution, approval defaults, and UI
+- When adding a tool, register its default `ToolRecoveryMode` in `DEFAULT_TOOL_RECOVERY_MODES` (`packages/common/src/tool-recovery.ts`); unregistered tools fall back to `Forget`, silently dropping interrupted calls — default to `Safe` only for idempotent tools, otherwise `Notify`
 - When parsing a namespaced tool name, use the provided helpers (`extractServerNameToolName`), never `split` with a hardcoded separator
 
 ### Don't
@@ -70,3 +71,4 @@ Persisted references (task contexts, approval state) make tool names *data contr
 - [ADR-0006: MCP for Tool Extensibility](0006-mcp-for-tool-extensibility.md)
 - [ADR-0009: Tool Approval and Autonomy Modes](0009-tool-approval-and-autonomy-modes.md)
 - [ADR-0010: Context Compaction and Prompt Optimization](0010-context-compaction-and-optimization.md)
+- [ADR-0042: Durable Agent Execution Journals](../data-and-state/0042-durable-agent-execution-journals.md)

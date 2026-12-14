@@ -13,6 +13,7 @@ import {
   TASKS_TOOL_RUN_PROMPT,
   TASKS_TOOL_SEARCH_PARENT_TASK,
   TASKS_TOOL_SEARCH_TASK,
+  TASKS_TOOL_UPDATE_TASK,
   TOOL_GROUP_NAME_SEPARATOR,
 } from '@common/tools';
 import { AgentProfile, AutonomyMode, DefaultTaskState, PromptContext, SettingsData, TaskData, TaskExecutionMode, ToolApprovalState } from '@common/types';
@@ -314,6 +315,12 @@ export const createTasksToolset = (settings: SettingsData, task: Task, profile: 
     })
     .join(',');
 
+  const validTaskStates = task
+    .getProject()
+    .getTaskStateDefinitions()
+    .map((definition) => definition.id)
+    .join(', ');
+
   const createTaskTool = tool({
     description: TASKS_TOOL_DESCRIPTIONS[TASKS_TOOL_CREATE_TASK],
     inputSchema: z.object({
@@ -481,6 +488,135 @@ export const createTasksToolset = (settings: SettingsData, task: Task, profile: 
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : String(error);
         return `Error deleting task: ${errorMessage}`;
+      }
+    },
+  });
+
+  const updateTaskTool = tool({
+    description: TASKS_TOOL_DESCRIPTIONS[TASKS_TOOL_UPDATE_TASK],
+    inputSchema: z
+      .object({
+        taskId: z.string().describe('The ID of the task to update'),
+        name: z.string().optional().describe('New name for the task'),
+        state: z
+          .string()
+          .optional()
+          .describe(
+            `New state for the task. Valid states: ${validTaskStates}. Lifecycle-managed states (IN_PROGRESS, INTERRUPTED, DELEGATED) cannot be set manually.`,
+          ),
+        archived: z.boolean().optional().describe('Archive (true) or unarchive (false) the task'),
+        pinned: z.boolean().optional().describe('Pin (true) or unpin (false) the task'),
+        autonomyMode: z
+          .enum(AutonomyMode)
+          .optional()
+          .describe(
+            'New autonomy mode for future runs: "manual" asks for tool and plan approvals; "guided" auto-approves tools but requires plan approval; "autonomous" proceeds without tool or plan approval pauses.',
+          ),
+        agentProfileId: z.string().optional().describe(`New agent profile ID or name for future runs. Available agents: ${availableAgents}.`),
+        modelId: z.string().optional().describe('New model for the task in the format `provider/model`.'),
+      })
+      .refine((input) => Object.keys(input).length > 1, { message: 'Provide at least one field to update besides taskId' }),
+    execute: async (input, { toolCallId }) => {
+      const { taskId, name, state, archived, pinned, autonomyMode, agentProfileId, modelId } = input;
+      task.addToolMessage(toolCallId, TASKS_TOOL_GROUP_NAME, TASKS_TOOL_UPDATE_TASK, input, undefined, undefined, promptContext);
+
+      const toolName = `${TASKS_TOOL_GROUP_NAME}${TOOL_GROUP_NAME_SEPARATOR}${TASKS_TOOL_UPDATE_TASK}`;
+      const questionKey = toolName;
+      const questionText = `Approve updating task ${taskId}?`;
+      const questionSubject = [
+        ...(name !== undefined ? [`Name: ${name}`] : []),
+        ...(state !== undefined ? [`State: ${state}`] : []),
+        ...(archived !== undefined ? [`Archived: ${archived}`] : []),
+        ...(pinned !== undefined ? [`Pinned: ${pinned}`] : []),
+        ...(autonomyMode !== undefined ? [`Autonomy mode: ${autonomyMode}`] : []),
+        ...(agentProfileId !== undefined ? [`Agent profile: ${agentProfileId}`] : []),
+        ...(modelId !== undefined ? [`Model: ${modelId}`] : []),
+      ].join('\n');
+
+      const [isApproved, userInput] = await approvalManager.handleToolApproval(toolName, input, questionKey, questionText, questionSubject);
+
+      if (!isApproved) {
+        return `Updating task denied by user. Reason: ${userInput}`;
+      }
+
+      try {
+        const targetTask = task.getProject().getTask(taskId);
+
+        if (!targetTask) {
+          return `Task with ID ${taskId} not found`;
+        }
+
+        await targetTask.init();
+
+        const updates: Partial<TaskData> = {};
+
+        if (state !== undefined) {
+          if (state === DefaultTaskState.InProgress || state === DefaultTaskState.Interrupted || state === DefaultTaskState.Delegated) {
+            return `Cannot set state manually to ${state}. States IN_PROGRESS, INTERRUPTED, and DELEGATED are managed by the task lifecycle.`;
+          }
+          const validStates = task
+            .getProject()
+            .getTaskStateDefinitions()
+            .map((definition) => definition.id);
+          if (!validStates.includes(state)) {
+            return `Invalid state "${state}". Valid states: ${validStates.join(', ')}`;
+          }
+          updates.state = state;
+        }
+
+        if (name !== undefined) {
+          updates.name = name;
+        }
+        if (archived !== undefined) {
+          updates.archived = archived;
+        }
+        if (pinned !== undefined) {
+          updates.pinned = pinned;
+        }
+        if (autonomyMode !== undefined) {
+          updates.autonomyMode = autonomyMode;
+        }
+
+        if (agentProfileId !== undefined) {
+          const resolvedProfile = task.getProject().resolveAgentProfile(agentProfileId);
+          if (!resolvedProfile) {
+            const availableProfiles = task
+              .getProject()
+              .getAgentProfiles()
+              .map((p) => `"${p.name}"`)
+              .join(', ');
+            return `Agent profile '${agentProfileId}' not found. Available profiles: ${availableProfiles}`;
+          }
+          updates.agentProfileId = resolvedProfile.id;
+        }
+
+        if (modelId !== undefined) {
+          const [provider, ...modelParts] = modelId.split('/');
+          const model = modelParts.join('/');
+          if (!provider || !model) {
+            return `Invalid model ID "${modelId}". Use the format "provider/model".`;
+          }
+          updates.provider = provider;
+          updates.model = model;
+          updates.mainModel = modelId;
+        }
+
+        const updatedTask = await targetTask.updateTask(updates);
+
+        return {
+          id: updatedTask.id,
+          name: updatedTask.name,
+          state: updatedTask.state,
+          archived: updatedTask.archived,
+          pinned: updatedTask.pinned,
+          autonomyMode: updatedTask.autonomyMode,
+          agentProfileId: updatedTask.agentProfileId,
+          provider: updatedTask.provider,
+          model: updatedTask.model,
+        };
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : String(error);
+        return `Error updating task: ${errorMessage}`;
       }
     },
   });
@@ -684,6 +820,7 @@ export const createTasksToolset = (settings: SettingsData, task: Task, profile: 
     [`${TASKS_TOOL_GROUP_NAME}${TOOL_GROUP_NAME_SEPARATOR}${TASKS_TOOL_GET_TASK_MESSAGE}`]: getTaskMessageTool,
     [`${TASKS_TOOL_GROUP_NAME}${TOOL_GROUP_NAME_SEPARATOR}${TASKS_TOOL_CREATE_TASK}`]: createTaskTool,
     [`${TASKS_TOOL_GROUP_NAME}${TOOL_GROUP_NAME_SEPARATOR}${TASKS_TOOL_DELETE_TASK}`]: deleteTaskTool,
+    [`${TASKS_TOOL_GROUP_NAME}${TOOL_GROUP_NAME_SEPARATOR}${TASKS_TOOL_UPDATE_TASK}`]: updateTaskTool,
     [`${TASKS_TOOL_GROUP_NAME}${TOOL_GROUP_NAME_SEPARATOR}${TASKS_TOOL_RUN_PROMPT}`]: runPromptTool,
     [`${TASKS_TOOL_GROUP_NAME}${TOOL_GROUP_NAME_SEPARATOR}${TASKS_TOOL_SEARCH_TASK}`]: searchTaskTool,
   };

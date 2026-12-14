@@ -1779,6 +1779,8 @@
       "createSubtask": "Crea sotto-compito",
       "deleteTask": "Elimina compito",
       "runPrompt": "Esegui richiesta sul compito",
+      "updateTask": "Aggiorna compito",
+      "taskUpdated": "Compito aggiornato con successo",
       "searchTask": "Cerca compito:",
       "inTask": "in",
       "searchTaskNoMatches": "Nessuna corrispondenza trovata.",

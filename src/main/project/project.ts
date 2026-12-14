@@ -12,7 +12,9 @@ import {
   ProjectSettings,
   SettingsData,
   TaskData,
+  TaskStateDefinition,
 } from '@common/types';
+import { mergeTaskStateDefinitions } from '@common/task-states';
 import { fileExists } from '@common/utils';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -502,6 +504,10 @@ export class Project {
 
   public getCustomModes(): ModeDefinition[] {
     return this.extensionManager.getModes(this).map((registered) => registered.mode);
+  }
+
+  public getTaskStateDefinitions(): TaskStateDefinition[] {
+    return mergeTaskStateDefinitions(this.extensionManager.getTaskStateDefinitions(this));
   }
 
   public getCustomCommandManager(): CustomCommandManager {
