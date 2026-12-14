@@ -1,6 +1,6 @@
 ---
 name: create-extension
-description: Create AiderDesk extensions by setting up extension files, defining metadata, implementing Extension interface methods, and updating documentation. Use when building a new extension, creating extension commands, tools, or event handlers.
+description: Create or update AiderDesk extensions by setting up extension files, defining metadata, implementing Extension interface methods, and updating documentation. Use when building a new extension, creating extension commands, tools, or event handlers, or when modifying, extending, or fixing an existing extension.
 ---
 
 # Extension Creator
