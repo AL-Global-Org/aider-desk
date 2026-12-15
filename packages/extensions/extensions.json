@@ -147,7 +147,7 @@
       "capabilities": [
         "modes"
       ],
-      "installCount": 199
+      "installCount": 203
     },
     {
       "id": "protected-paths",
@@ -159,7 +159,7 @@
       "capabilities": [
         "security"
       ],
-      "installCount": 81
+      "installCount": 82
     },
     {
       "id": "permission-gate",
@@ -181,7 +181,7 @@
       "capabilities": [
         "optimization"
       ],
-      "installCount": 77
+      "installCount": 79
     },
     {
       "id": "external-rules",
@@ -205,7 +205,7 @@
       "capabilities": [
         "context"
       ],
-      "installCount": 111
+      "installCount": 112
     },
     {
       "id": "learn",
@@ -218,7 +218,7 @@
         "commands",
         "tools"
       ],
-      "installCount": 146
+      "installCount": 148
     },
     {
       "id": "legacy-system-prompt",
@@ -324,7 +324,7 @@
         "context",
         "commands"
       ],
-      "installCount": 119
+      "installCount": 120
     },
     {
       "id": "context-autocompletion-words",
@@ -336,7 +336,7 @@
       "capabilities": [
         "context"
       ],
-      "installCount": 47
+      "installCount": 48
     },
     {
       "id": "lsp",
@@ -349,7 +349,7 @@
         "tools",
         "code-intelligence"
       ],
-      "installCount": 131
+      "installCount": 132
     },
     {
       "id": "plannotator",
@@ -376,7 +376,7 @@
       "capabilities": [
         "tools"
       ],
-      "installCount": 62
+      "installCount": 64
     },
     {
       "id": "ui-placement-demo",
@@ -425,7 +425,7 @@
       "capabilities": [
         "providers"
       ],
-      "installCount": 64
+      "installCount": 67
     },
     {
       "id": "fff",
@@ -455,7 +455,7 @@
         "tools",
         "search"
       ],
-      "installCount": 57
+      "installCount": 58
     },
     {
       "id": "seek",
@@ -484,7 +484,7 @@
       "capabilities": [
         "metrics"
       ],
-      "installCount": 184
+      "installCount": 187
     },
     {
       "id": "verifier",
@@ -497,7 +497,7 @@
         "workflows",
         "ui"
       ],
-      "installCount": 91
+      "installCount": 92
     },
     {
       "id": "bmad",
@@ -523,7 +523,7 @@
         "providers",
         "agent-loop"
       ],
-      "installCount": 41
+      "installCount": 42
     },
     {
       "id": "auggie-sdk",
@@ -586,7 +586,7 @@
         "events",
         "ui"
       ],
-      "installCount": 66
+      "installCount": 67
     },
     {
       "id": "codegraph",
@@ -599,7 +599,7 @@
         "tools",
         "search"
       ],
-      "installCount": 145
+      "installCount": 148
     },
     {
       "id": "kanban",
@@ -636,7 +636,7 @@
         "agents",
         "example"
       ],
-      "installCount": 93
+      "installCount": 94
     },
     {
       "id": "wigolo",
@@ -649,7 +649,7 @@
         "tools",
         "search"
       ],
-      "installCount": 98
+      "installCount": 100
     },
     {
       "id": "destructive-command-guard",
@@ -686,7 +686,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 241
+      "installCount": 243
     },
     {
       "id": "task-scheduler",
@@ -712,7 +712,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 229
+      "installCount": 230
     },
     {
       "id": "dbx",
@@ -749,7 +749,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 1
+      "installCount": 2
     },
     {
       "id": "model-fallback",
