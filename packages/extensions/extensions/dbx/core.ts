@@ -1,5 +1,7 @@
+import { execFile } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
+import { promisify } from 'node:util';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -7,6 +9,8 @@ import { GenericContainer, Wait } from 'testcontainers';
 
 import type { StartedTestContainer } from 'testcontainers';
 import type { ExtensionContext } from '@aiderdesk/extensions';
+
+const execFileAsync = promisify(execFile);
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -55,7 +59,35 @@ export interface DbxMount {
   source: string;
 }
 
-export const ensureDbxRunning = async (context: ExtensionContext, mounts: DbxMount[] = []): Promise<boolean> => {
+// Attaches the running container to user-defined docker networks so it can
+// reach dockerized databases (postgres, mysql, ...) by container alias on
+// their internal ports - host-published loopback ports are not visible from
+// inside a container.
+export const connectContainerToNetworks = async (
+  containerId: string,
+  networks: string[],
+  log: (message: string, level?: 'info' | 'warn' | 'error') => void,
+): Promise<void> => {
+  for (const network of networks) {
+    try {
+      await execFileAsync('docker', ['network', 'connect', network, containerId]);
+      log(`[dbx] container attached to network ${network}`, 'info');
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (/already exists|already connected/i.test(message)) {
+        log(`[dbx] container already attached to network ${network}`, 'info');
+      } else {
+        log(`[dbx] failed to attach container to network ${network}: ${message}`, 'warn');
+      }
+    }
+  }
+};
+
+export const ensureDbxRunning = async (
+  context: ExtensionContext,
+  mounts: DbxMount[] = [],
+  networks: string[] = [],
+): Promise<boolean> => {
   if (container) {
     return true;
   }
@@ -85,6 +117,9 @@ export const ensureDbxRunning = async (context: ExtensionContext, mounts: DbxMou
     container = started;
     lastError = null;
     context.log(`[dbx] DBX container started at ${getContainerUrl()}`, 'info');
+    if (networks.length > 0) {
+      await connectContainerToNetworks(started.getId(), networks, context.log);
+    }
     return started;
   })();
 

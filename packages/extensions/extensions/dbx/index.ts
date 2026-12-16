@@ -28,18 +28,20 @@ interface DbxConfig {
   mode: 'docker' | 'url';
   url: string;
   drives: string[];
+  networks: string[];
 }
 
 const DEFAULT_CONFIG: DbxConfig = {
   mode: 'docker',
   url: '',
   drives: [],
+  networks: [],
 };
 
 export default class DbxExtension implements Extension {
   static metadata = {
     name: 'DBX',
-    version: '1.0.0',
+    version: '1.0.1',
     description: 'DBX database client UI running in a local testcontainers-backed container, embedded in a modal',
     author: 'wladimiiir',
     iconUrl: 'https://raw.githubusercontent.com/magiksoft/aider-desk/refs/heads/main/packages/extensions/extensions/dbx/icon.png',
@@ -71,7 +73,8 @@ export default class DbxExtension implements Extension {
         context.log(`[dbx] configured drive does not exist, skipping: ${drive}`, 'warn');
       }
     }
-    await ensureDbxRunning(context, mounts);
+    const networks = (config.networks || []).map((network) => network.trim()).filter(Boolean);
+    await ensureDbxRunning(context, mounts, networks);
     context.triggerUIDataRefresh(COMPONENT_ID);
   }
 
@@ -150,8 +153,11 @@ export default class DbxExtension implements Extension {
     const merged: DbxConfig = { ...DEFAULT_CONFIG, ...(configData as Partial<DbxConfig>) };
     writeFileSync(this.configPathLocal, JSON.stringify(merged, null, 2), 'utf-8');
 
-    // Docker mounts are set at container creation - restart it when drives change
-    if (merged.mode === 'docker' && JSON.stringify(previous.drives || []) !== JSON.stringify(merged.drives || [])) {
+    // Docker mounts are set at container creation and networks are attached on
+    // start - restart the container when either changes
+    const drivesChanged = JSON.stringify(previous.drives || []) !== JSON.stringify(merged.drives || []);
+    const networksChanged = JSON.stringify(previous.networks || []) !== JSON.stringify(merged.networks || []);
+    if (merged.mode === 'docker' && (drivesChanged || networksChanged)) {
       await stopDbxContainer();
       void this.startContainer(context);
     }

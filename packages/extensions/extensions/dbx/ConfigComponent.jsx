@@ -6,8 +6,13 @@
 
   const mountPathFor = (drive) => `/dbx-mounts/${drive.split('/').filter(Boolean).pop()}`;
 
+  const parseNetworks = (text) => text.split('\n').map((line) => line.trim()).filter(Boolean);
+
   const [drivesValue, setDrivesValue] = useState(() => (config?.drives || []).join('\n'));
   const lastSentDrivesRef = useRef(config?.drives || []);
+
+  const [networksValue, setNetworksValue] = useState(() => (config?.networks || []).join('\n'));
+  const lastSentNetworksRef = useRef(config?.networks || []);
 
   const handleModeChange = (value) => {
     updateConfig({ ...config, mode: value });
@@ -25,6 +30,14 @@
     updateConfig({ ...config, drives });
   };
 
+  const handleNetworksChange = (e) => {
+    const raw = e.target.value;
+    const networks = parseNetworks(raw);
+    setNetworksValue(raw);
+    lastSentNetworksRef.current = networks;
+    updateConfig({ ...config, networks });
+  };
+
   useEffect(() => {
     const drives = config?.drives || [];
     if (JSON.stringify(drives) === JSON.stringify(lastSentDrivesRef.current)) {
@@ -33,6 +46,15 @@
     lastSentDrivesRef.current = drives;
     setDrivesValue(drives.join('\n'));
   }, [config?.drives]);
+
+  useEffect(() => {
+    const networks = config?.networks || [];
+    if (JSON.stringify(networks) === JSON.stringify(lastSentNetworksRef.current)) {
+      return;
+    }
+    lastSentNetworksRef.current = networks;
+    setNetworksValue(networks.join('\n'));
+  }, [config?.networks]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -81,6 +103,23 @@
             ))}
           </div>
         </div>
+      )}
+      {config?.mode === 'docker' && (
+        <TextArea
+          label="Docker networks (attached so containerized databases are reachable)"
+          value={networksValue}
+          onChange={handleNetworksChange}
+          placeholder={'my-compose-network\n(one docker network name per line)'}
+          rows={3}
+        />
+      )}
+      {config?.mode === 'docker' && (
+        <p className="text-xs text-text-secondary -mt-2">
+          Attaching the DBX container to a docker network lets it reach databases running in other containers by their
+          container name on the internal port (e.g. host <code>postgres</code>, port <code>5432</code>) — host-published
+          localhost ports are not visible from inside a container. Changing networks restarts the container (attachment
+          happens at startup).
+        </p>
       )}
       {config?.mode === 'docker' && (
         <p className="text-xs text-text-secondary -mt-2">
