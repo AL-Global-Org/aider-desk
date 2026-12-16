@@ -159,7 +159,7 @@
       "capabilities": [
         "security"
       ],
-      "installCount": 83
+      "installCount": 84
     },
     {
       "id": "permission-gate",
@@ -258,7 +258,7 @@
         "linux",
         "macos"
       ],
-      "installCount": 22
+      "installCount": 23
     },
     {
       "id": "rtk",
@@ -425,7 +425,7 @@
       "capabilities": [
         "providers"
       ],
-      "installCount": 69
+      "installCount": 71
     },
     {
       "id": "fff",
@@ -599,7 +599,7 @@
         "tools",
         "search"
       ],
-      "installCount": 149
+      "installCount": 150
     },
     {
       "id": "kanban",
@@ -649,7 +649,7 @@
         "tools",
         "search"
       ],
-      "installCount": 100
+      "installCount": 101
     },
     {
       "id": "destructive-command-guard",
@@ -674,7 +674,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 83
+      "installCount": 84
     },
     {
       "id": "skill-gallery",
@@ -686,7 +686,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 246
+      "installCount": 249
     },
     {
       "id": "task-scheduler",
@@ -712,7 +712,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 233
+      "installCount": 237
     },
     {
       "id": "dbx",
