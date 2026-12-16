@@ -51,7 +51,7 @@
       "capabilities": [
         "providers"
       ],
-      "installCount": 33
+      "installCount": 34
     },
     {
       "id": "jev",
@@ -111,7 +111,7 @@
         "commands",
         "example"
       ],
-      "installCount": 36
+      "installCount": 37
     },
     {
       "id": "questions",
@@ -147,7 +147,7 @@
       "capabilities": [
         "modes"
       ],
-      "installCount": 203
+      "installCount": 205
     },
     {
       "id": "protected-paths",
@@ -159,7 +159,7 @@
       "capabilities": [
         "security"
       ],
-      "installCount": 82
+      "installCount": 83
     },
     {
       "id": "permission-gate",
@@ -170,7 +170,7 @@
       "capabilities": [
         "security"
       ],
-      "installCount": 56
+      "installCount": 57
     },
     {
       "id": "ultrathink",
@@ -193,7 +193,7 @@
       "capabilities": [
         "context"
       ],
-      "installCount": 40
+      "installCount": 41
     },
     {
       "id": "external-skills",
@@ -218,7 +218,7 @@
         "commands",
         "tools"
       ],
-      "installCount": 148
+      "installCount": 149
     },
     {
       "id": "legacy-system-prompt",
@@ -275,7 +275,7 @@
         "linux",
         "macos"
       ],
-      "installCount": 57
+      "installCount": 58
     },
     {
       "id": "redact-secrets",
@@ -336,7 +336,7 @@
       "capabilities": [
         "context"
       ],
-      "installCount": 48
+      "installCount": 49
     },
     {
       "id": "lsp",
@@ -349,7 +349,7 @@
         "tools",
         "code-intelligence"
       ],
-      "installCount": 132
+      "installCount": 133
     },
     {
       "id": "plannotator",
@@ -364,7 +364,7 @@
         "commands",
         "workflows"
       ],
-      "installCount": 47
+      "installCount": 48
     },
     {
       "id": "programmatic-tool-calls",
@@ -425,7 +425,7 @@
       "capabilities": [
         "providers"
       ],
-      "installCount": 67
+      "installCount": 69
     },
     {
       "id": "fff",
@@ -442,7 +442,7 @@
         "linux",
         "macos"
       ],
-      "installCount": 71
+      "installCount": 72
     },
     {
       "id": "searxng-search",
@@ -484,7 +484,7 @@
       "capabilities": [
         "metrics"
       ],
-      "installCount": 187
+      "installCount": 191
     },
     {
       "id": "verifier",
@@ -497,7 +497,7 @@
         "workflows",
         "ui"
       ],
-      "installCount": 92
+      "installCount": 94
     },
     {
       "id": "bmad",
@@ -599,7 +599,7 @@
         "tools",
         "search"
       ],
-      "installCount": 148
+      "installCount": 149
     },
     {
       "id": "kanban",
@@ -674,7 +674,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 82
+      "installCount": 83
     },
     {
       "id": "skill-gallery",
@@ -686,7 +686,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 243
+      "installCount": 246
     },
     {
       "id": "task-scheduler",
@@ -712,7 +712,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 230
+      "installCount": 233
     },
     {
       "id": "dbx",
@@ -737,7 +737,7 @@
         "ui",
         "commands"
       ],
-      "installCount": 43
+      "installCount": 44
     },
     {
       "id": "scratches",
