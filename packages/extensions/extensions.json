@@ -51,7 +51,7 @@
       "capabilities": [
         "providers"
       ],
-      "installCount": 34
+      "installCount": 35
     },
     {
       "id": "jev",
@@ -484,7 +484,7 @@
       "capabilities": [
         "metrics"
       ],
-      "installCount": 191
+      "installCount": 192
     },
     {
       "id": "verifier",
@@ -712,7 +712,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 237
+      "installCount": 238
     },
     {
       "id": "dbx",
