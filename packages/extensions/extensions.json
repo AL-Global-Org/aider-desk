@@ -147,7 +147,7 @@
       "capabilities": [
         "modes"
       ],
-      "installCount": 206
+      "installCount": 210
     },
     {
       "id": "protected-paths",
@@ -159,7 +159,7 @@
       "capabilities": [
         "security"
       ],
-      "installCount": 85
+      "installCount": 86
     },
     {
       "id": "permission-gate",
@@ -218,7 +218,7 @@
         "commands",
         "tools"
       ],
-      "installCount": 149
+      "installCount": 151
     },
     {
       "id": "legacy-system-prompt",
@@ -484,7 +484,7 @@
       "capabilities": [
         "metrics"
       ],
-      "installCount": 193
+      "installCount": 195
     },
     {
       "id": "verifier",
@@ -599,7 +599,7 @@
         "tools",
         "search"
       ],
-      "installCount": 150
+      "installCount": 151
     },
     {
       "id": "kanban",
@@ -611,7 +611,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 84
+      "installCount": 85
     },
     {
       "id": "doom",
@@ -623,7 +623,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 13
+      "installCount": 14
     },
     {
       "id": "my-minions",
@@ -674,7 +674,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 85
+      "installCount": 88
     },
     {
       "id": "skill-gallery",
@@ -686,7 +686,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 249
+      "installCount": 251
     },
     {
       "id": "task-scheduler",
@@ -712,7 +712,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 238
+      "installCount": 239
     },
     {
       "id": "dbx",
