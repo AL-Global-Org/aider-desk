@@ -8,6 +8,9 @@ const createManager = () => ({
   dispose: vi.fn().mockResolvedValue(undefined),
   destroy: vi.fn().mockResolvedValue(undefined),
   stop: vi.fn(),
+  isEnabled: vi.fn().mockReturnValue(false),
+  setOnServerStopped: vi.fn(),
+  disconnectNonConnectorClients: vi.fn(),
 });
 
 const modules: Record<string, string[]> = {

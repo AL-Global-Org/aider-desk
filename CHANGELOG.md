@@ -2,6 +2,7 @@
 
 ## [UNRELEASED]
 
+- fixed unauthenticated Socket.IO access bypassing server enabled state, Basic Auth and connector token checks, and switched secret comparisons to timing-safe equality
 - fixed disabled Checkbox components still accepting clicks and added disabled styling to Checkbox and Input
 - added `update_task` agent tool to rename tasks, change state (including custom states), archive/unarchive, pin/unpin and change autonomy mode, agent profile or model
 - added `update_task` to the default tool recovery modes so interrupted calls replay instead of being silently dropped

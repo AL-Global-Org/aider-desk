@@ -32,8 +32,15 @@ import { EventManager } from '@/events';
 import { EventsHandler } from '@/events-handler';
 import { Store } from '@/store';
 import { createCorsOriginValidator } from '@/server/cors';
+import { timingSafeEqualString, verifyBasicAuth } from '@/server/auth';
 import { READONLY_MODE } from '@/constants';
 import { CONNECTOR_TOKEN } from '@/connector/connector-auth';
+
+enum SocketClientRole {
+  Connector = 'connector',
+  Client = 'client',
+  Readonly = 'readonly',
+}
 
 export const READONLY_EVENT_TYPES = [
   'task-created',
@@ -68,6 +75,7 @@ export class ConnectorManager {
     private readonly eventManager: EventManager,
     private readonly store: Store,
     private readonly eventsHandler: EventsHandler,
+    private readonly isServerEnabled: () => boolean = () => process.env.AIDER_DESK_HEADLESS === 'true' || this.store.getSettings().server.enabled,
   ) {
     this.init(httpServer);
   }
@@ -88,22 +96,37 @@ export class ConnectorManager {
     });
 
     this.io.use((socket, next) => {
-      if (!this.isReadonlyMode) {
+      const connectorToken = socket.handshake.auth?.connectorToken;
+      if (typeof connectorToken === 'string' && timingSafeEqualString(connectorToken, CONNECTOR_TOKEN)) {
+        socket.data.clientRole = SocketClientRole.Connector;
         next();
         return;
       }
-      const connectorToken = socket.handshake.auth.connectorToken;
-      if (typeof connectorToken === 'string' && connectorToken === CONNECTOR_TOKEN) {
-        socket.data.clientRole = 'connector';
-        next();
+
+      if (!this.isServerEnabled()) {
+        next(new Error('Server is not started'));
         return;
       }
-      if (socket.handshake.auth.readonly === true) {
-        socket.data.clientRole = 'readonly';
-        next();
+
+      const authHeader = socket.handshake.headers?.authorization;
+      const authResult = verifyBasicAuth(typeof authHeader === 'string' ? authHeader : undefined, this.store);
+      if (!authResult.authorized) {
+        next(new Error('Unauthorized Socket.IO client'));
         return;
       }
-      next(new Error('Unauthorized Socket.IO client'));
+
+      if (this.isReadonlyMode) {
+        if (socket.handshake.auth?.readonly === true) {
+          socket.data.clientRole = SocketClientRole.Readonly;
+          next();
+          return;
+        }
+        next(new Error('Unauthorized Socket.IO client'));
+        return;
+      }
+
+      socket.data.clientRole = socket.handshake.auth?.readonly === true ? SocketClientRole.Readonly : SocketClientRole.Client;
+      next();
     });
 
     // Log when Socket.IO server is ready to accept connections
@@ -130,10 +153,11 @@ export class ConnectorManager {
 
       socket.on('message', (message) => this.processMessage(socket, message));
       socket.on('log', (message) => {
-        if (this.isReadonlyMode && socket.data.clientRole !== 'connector') {
-          logger.warn('Forcing socket disconnect: log event from non-connector client in readonly mode', {
+        if (socket.data.clientRole !== SocketClientRole.Connector) {
+          logger.warn('Forcing socket disconnect: log event from non-connector client', {
             socketId: socket.id,
             address: socket.handshake?.address,
+            clientRole: socket.data.clientRole,
           });
           socket.disconnect(true);
           return;
@@ -184,38 +208,51 @@ export class ConnectorManager {
     }
   }
 
+  public disconnectNonConnectorClients(): void {
+    this.io?.sockets?.sockets?.forEach((socket) => {
+      if (socket.data.clientRole !== SocketClientRole.Connector) {
+        socket.disconnect(true);
+      }
+    });
+  }
+
   private processMessage = (socket: Socket, message: Message) => {
     try {
-      if (this.isReadonlyMode && socket.data.clientRole === 'readonly') {
-        if (isReadonlySubscribeEventsMessage(message)) {
-          const project = this.projectManager.getOpenProject(message.projectDir);
-          const validEventTypes = message.eventTypes.every((eventType) => readonlyEventTypes.has(eventType));
-          if (!project || project.baseDir !== message.projectDir || !validEventTypes) {
-            logger.warn('Forcing socket disconnect: invalid readonly subscribe message', {
+      const clientRole = socket.data.clientRole as SocketClientRole | undefined;
+
+      if (clientRole !== SocketClientRole.Connector) {
+        if (!this.isServerEnabled()) {
+          logger.warn('Forcing socket disconnect: message from non-connector client while server is stopped', {
+            socketId: socket.id,
+            address: socket.handshake?.address,
+            clientRole,
+          });
+          socket.disconnect(true);
+          return;
+        }
+
+        if (clientRole === SocketClientRole.Readonly || this.isReadonlyMode) {
+          if (clientRole !== SocketClientRole.Readonly) {
+            logger.warn('Forcing socket disconnect: non-readonly client active in readonly mode', {
               socketId: socket.id,
               address: socket.handshake?.address,
-              projectFound: !!project,
-              baseDirMatch: project ? project.baseDir === message.projectDir : undefined,
-              invalidEventTypes: validEventTypes ? undefined : message.eventTypes.filter((eventType) => !readonlyEventTypes.has(eventType)),
+              clientRole,
             });
             socket.disconnect(true);
             return;
           }
-          this.eventManager.subscribe(socket, {
-            eventTypes: message.eventTypes,
-            baseDirs: [message.projectDir],
-            readonly: true,
-          });
+          this.processReadonlyMessage(socket, message);
           return;
         }
-        if (isReadonlyUnsubscribeEventsMessage(message)) {
-          this.eventManager.unsubscribe(socket);
+
+        if (clientRole === SocketClientRole.Client) {
+          this.processClientMessage(socket, message);
           return;
         }
-        logger.warn('Forcing socket disconnect: unsupported message from readonly client', {
+
+        logger.warn('Forcing socket disconnect: unknown client role', {
           socketId: socket.id,
           address: socket.handshake?.address,
-          action: isReadonlyUnsubscribeEventsMessage(message) ? undefined : (message as { action?: string }).action,
         });
         socket.disconnect(true);
         return;
@@ -225,210 +262,264 @@ export class ConnectorManager {
         message: JSON.stringify(message).slice(0, 1000),
       });
 
-      if (isInitMessage(message)) {
-        logger.info('Initializing connector for base directory:', {
-          baseDir: message.baseDir,
-          taskId: message.taskId,
-          listenTo: message.listenTo,
-        });
-
-        // Check if there's an existing connector with the same baseDir and taskId
-        // This can happen on reconnection when the old connector wasn't properly cleaned up
-        const existingConnector = this.connectors.find((c) => c.baseDir === message.baseDir && c.taskId === message.taskId);
-        if (existingConnector) {
-          logger.info('Removing existing connector before creating new one', {
-            baseDir: message.baseDir,
-            taskId: message.taskId,
-          });
-          this.removeConnector(existingConnector.socket);
-        }
-
-        const connector = new Connector(socket, message.baseDir, message.taskId, message.source, message.listenTo, message.inputHistoryFile);
-        this.connectors.push(connector);
-
-        const project = this.projectManager.getProject(message.baseDir);
-        void project.addConnector(connector);
-
-        message.contextFiles?.forEach((file) => project.getTask(connector.taskId)?.addFiles(file));
-        logger.info('Socket.IO registered project for base directory:', {
-          baseDir: message.baseDir,
-          taskId: message.taskId,
-        });
-      } else if (isResponseMessage(message)) {
-        const connector = this.findConnectorBySocket(socket);
-        if (!connector) {
-          return;
-        }
-        void this.projectManager.getProject(connector.baseDir).getTask(connector.taskId)?.processResponseMessage(message);
-      } else if (isAddFileMessage(message)) {
-        const connector = this.findConnectorBySocket(socket);
-        if (!connector) {
-          return;
-        }
-        logger.info('Adding file in project', { baseDir: connector.baseDir });
-        const project = this.projectManager.getProject(connector.baseDir);
-        if (connector.taskId) {
-          project.getTask(connector.taskId)?.addFiles({
-            path: message.path,
-            readOnly: message.readOnly,
-          });
-        } else {
-          project.forEachTask((task) =>
-            task.addFiles({
-              path: message.path,
-              readOnly: message.readOnly,
-            }),
-          );
-          project.getInternalTask()?.addFiles({
-            path: message.path,
-            readOnly: message.readOnly,
-          });
-        }
-      } else if (isDropFileMessage(message)) {
-        const connector = this.findConnectorBySocket(socket);
-        if (!connector) {
-          return;
-        }
-        logger.info('Dropping file in project', { baseDir: connector.baseDir });
-        const project = this.projectManager.getProject(connector.baseDir);
-        if (connector.taskId) {
-          project.getTask(connector.taskId)?.dropFile(message.path);
-        } else {
-          project.forEachTask((task) => task.dropFile(message.path));
-          project.getInternalTask()?.dropFile(message.path);
-        }
-      } else if (isUpdateAutocompletionMessage(message)) {
-        const connector = this.findConnectorBySocket(socket);
-        if (!connector) {
-          return;
-        }
-
-        logger.debug('Updating autocompletion', { baseDir: connector.baseDir });
-        if (connector.taskId) {
-          const project = this.projectManager.getProject(connector.baseDir);
-          const task = project.getTask(connector.taskId);
-          if (task) {
-            void task.updateAutocompletionData(message.words);
-          }
-        } else {
-          // Handle the case where taskId is not available, e.g., log an error or apply to all tasks
-          logger.warn('Received update-autocompletion message from a connector without a taskId.');
-        }
-      } else if (isAskQuestionMessage(message)) {
-        const connector = this.findConnectorBySocket(socket);
-        if (!connector) {
-          return;
-        }
-        if (!connector.taskId) {
-          logger.error('Connector taskId is undefined, cannot ask question', { baseDir: connector.baseDir });
-          return;
-        }
-        const questionData: QuestionData = {
-          baseDir: connector.baseDir,
-          taskId: connector.taskId,
-          text: message.question,
-          subject: message.subject,
-          defaultAnswer: message.defaultAnswer,
-          isGroupQuestion: message.isGroupQuestion,
-        };
-        void this.projectManager.getProject(connector.baseDir).getTask(connector.taskId)?.askQuestion(questionData, false);
-      } else if (isSetModelsMessage(message)) {
-        const connector = this.findConnectorBySocket(socket);
-        if (!connector) {
-          return;
-        }
-        const modelsData: ModelsData = {
-          baseDir: connector.baseDir,
-          taskId: connector.taskId!,
-          ...message,
-        };
-
-        this.projectManager.getProject(connector.baseDir).getTask(connector.taskId)?.updateAiderModels(modelsData);
-      } else if (isUpdateContextFilesMessage(message)) {
-        const connector = this.findConnectorBySocket(socket);
-        if (!connector) {
-          return;
-        }
-        this.projectManager.getProject(connector.baseDir).getTask(connector.taskId)?.updateContextFiles(message.files);
-      } else if (isUseCommandOutputMessage(message)) {
-        logger.info('Use command output', { ...message });
-
-        const connector = this.findConnectorBySocket(socket);
-        if (!connector) {
-          return;
-        }
-        const project = this.projectManager.getProject(connector.baseDir);
-        if (message.finished) {
-          project.getTask(connector.taskId)?.closeCommandOutput(message.addToContext);
-        } else {
-          project.getTask(connector.taskId)?.openCommandOutput(message.command);
-        }
-      } else if (isTokensInfoMessage(message)) {
-        const connector = this.findConnectorBySocket(socket);
-        if (!connector) {
-          return;
-        }
-
-        const data: TokensInfoData = {
-          baseDir: connector.baseDir,
-          taskId: connector.taskId!,
-          ...message.info,
-        };
-        this.projectManager.getProject(connector.baseDir).getTask(connector.taskId)?.updateTokensInfo(data);
-      } else if (isPromptFinishedMessage(message)) {
-        const connector = this.findConnectorBySocket(socket);
-        if (!connector) {
-          return;
-        }
-        logger.info('Prompt finished', {
-          baseDir: connector.baseDir,
-          promptId: message.promptId,
-        });
-        this.projectManager.getProject(connector.baseDir).getTask(connector.taskId)?.promptFinished(message.promptId);
-      } else if (isUpdateRepoMapMessage(message)) {
-        const connector = this.findConnectorBySocket(socket);
-        if (!connector) {
-          return;
-        }
-        logger.debug('Updating repo map', { baseDir: connector.baseDir });
-        this.projectManager.getProject(connector.baseDir).getTask(connector.taskId)?.updateRepoMapFromConnector(message.repoMap);
-      } else if (isAddMessageMessage(message)) {
-        const connector = this.findConnectorBySocket(socket);
-        if (!connector) {
-          return;
-        }
-        void this.projectManager
-          .getProject(connector.baseDir)
-          .getTask(connector.taskId)
-          ?.addRoleContextMessage(message.role, message.content, message.usageReport);
-      } else if (isSubscribeEventsMessage(message)) {
-        logger.info('Subscribing to events', {
-          socketId: socket.id,
-          eventTypes: message.eventTypes,
-          baseDirs: message.baseDirs,
-        });
-        this.eventManager.subscribe(socket, {
-          eventTypes: message.eventTypes,
-          baseDirs: message.baseDirs,
-        });
-      } else if (isUnsubscribeEventsMessage(message)) {
-        logger.info('Unsubscribing from events');
-        this.eventManager.unsubscribe(socket);
-      } else if (isWriteToTerminalMessage(message)) {
-        this.eventsHandler.writeToTerminal(message.terminalId, message.data);
-      } else {
-        logger.warn('Unknown message type: ', message);
-      }
+      this.processConnectorMessage(socket, message);
     } catch (error) {
       logger.error('Socket.IO message parsing error:', { error });
     }
   };
 
+  private processReadonlyMessage = (socket: Socket, message: Message) => {
+    if (isReadonlySubscribeEventsMessage(message)) {
+      const project = this.projectManager.getOpenProject(message.projectDir);
+      const validEventTypes = message.eventTypes.every((eventType) => readonlyEventTypes.has(eventType));
+      if (!project || project.baseDir !== message.projectDir || !validEventTypes) {
+        logger.warn('Forcing socket disconnect: invalid readonly subscribe message', {
+          socketId: socket.id,
+          address: socket.handshake?.address,
+          projectFound: !!project,
+          baseDirMatch: project ? project.baseDir === message.projectDir : undefined,
+          invalidEventTypes: validEventTypes ? undefined : message.eventTypes.filter((eventType) => !readonlyEventTypes.has(eventType)),
+        });
+        socket.disconnect(true);
+        return;
+      }
+      this.eventManager.subscribe(socket, {
+        eventTypes: message.eventTypes,
+        baseDirs: [message.projectDir],
+        readonly: true,
+      });
+      return;
+    }
+    if (isReadonlyUnsubscribeEventsMessage(message)) {
+      this.eventManager.unsubscribe(socket);
+      return;
+    }
+    logger.warn('Forcing socket disconnect: unsupported message from readonly client', {
+      socketId: socket.id,
+      address: socket.handshake?.address,
+      action: (message as { action?: string })?.action,
+    });
+    socket.disconnect(true);
+  };
+
+  private processClientMessage = (socket: Socket, message: Message) => {
+    if (isSubscribeEventsMessage(message)) {
+      logger.info('Subscribing to events', {
+        socketId: socket.id,
+        eventTypes: message.eventTypes,
+        baseDirs: message.baseDirs,
+      });
+      this.eventManager.subscribe(socket, {
+        eventTypes: message.eventTypes,
+        baseDirs: message.baseDirs,
+      });
+      return;
+    }
+    if (isUnsubscribeEventsMessage(message)) {
+      logger.info('Unsubscribing from events');
+      this.eventManager.unsubscribe(socket);
+      return;
+    }
+    if (isWriteToTerminalMessage(message)) {
+      this.eventsHandler.writeToTerminal(message.terminalId, message.data);
+      return;
+    }
+    logger.warn('Forcing socket disconnect: unauthorized action from client', {
+      socketId: socket.id,
+      address: socket.handshake?.address,
+      action: (message as { action?: string })?.action,
+    });
+    socket.disconnect(true);
+  };
+
+  private processConnectorMessage = (socket: Socket, message: Message) => {
+    if (isInitMessage(message)) {
+      logger.info('Initializing connector for base directory:', {
+        baseDir: message.baseDir,
+        taskId: message.taskId,
+        listenTo: message.listenTo,
+      });
+
+      // Check if there's an existing connector with the same baseDir and taskId
+      // This can happen on reconnection when the old connector wasn't properly cleaned up
+      const existingConnector = this.connectors.find((c) => c.baseDir === message.baseDir && c.taskId === message.taskId);
+      if (existingConnector) {
+        logger.info('Removing existing connector before creating new one', {
+          baseDir: message.baseDir,
+          taskId: message.taskId,
+        });
+        this.removeConnector(existingConnector.socket);
+      }
+
+      const connector = new Connector(socket, message.baseDir, message.taskId, message.source, message.listenTo, message.inputHistoryFile);
+      this.connectors.push(connector);
+
+      const project = this.projectManager.getProject(message.baseDir);
+      void project.addConnector(connector);
+
+      message.contextFiles?.forEach((file) => project.getTask(connector.taskId)?.addFiles(file));
+      logger.info('Socket.IO registered project for base directory:', {
+        baseDir: message.baseDir,
+        taskId: message.taskId,
+      });
+    } else if (isResponseMessage(message)) {
+      const connector = this.findConnectorBySocket(socket);
+      if (!connector) {
+        return;
+      }
+      void this.projectManager.getProject(connector.baseDir).getTask(connector.taskId)?.processResponseMessage(message);
+    } else if (isAddFileMessage(message)) {
+      const connector = this.findConnectorBySocket(socket);
+      if (!connector) {
+        return;
+      }
+      logger.info('Adding file in project', { baseDir: connector.baseDir });
+      const project = this.projectManager.getProject(connector.baseDir);
+      if (connector.taskId) {
+        project.getTask(connector.taskId)?.addFiles({
+          path: message.path,
+          readOnly: message.readOnly,
+        });
+      } else {
+        project.forEachTask((task) =>
+          task.addFiles({
+            path: message.path,
+            readOnly: message.readOnly,
+          }),
+        );
+        project.getInternalTask()?.addFiles({
+          path: message.path,
+          readOnly: message.readOnly,
+        });
+      }
+    } else if (isDropFileMessage(message)) {
+      const connector = this.findConnectorBySocket(socket);
+      if (!connector) {
+        return;
+      }
+      logger.info('Dropping file in project', { baseDir: connector.baseDir });
+      const project = this.projectManager.getProject(connector.baseDir);
+      if (connector.taskId) {
+        project.getTask(connector.taskId)?.dropFile(message.path);
+      } else {
+        project.forEachTask((task) => task.dropFile(message.path));
+        project.getInternalTask()?.dropFile(message.path);
+      }
+    } else if (isUpdateAutocompletionMessage(message)) {
+      const connector = this.findConnectorBySocket(socket);
+      if (!connector) {
+        return;
+      }
+
+      logger.debug('Updating autocompletion', { baseDir: connector.baseDir });
+      if (connector.taskId) {
+        const project = this.projectManager.getProject(connector.baseDir);
+        const task = project.getTask(connector.taskId);
+        if (task) {
+          void task.updateAutocompletionData(message.words);
+        }
+      } else {
+        // Handle the case where taskId is not available, e.g., log an error or apply to all tasks
+        logger.warn('Received update-autocompletion message from a connector without a taskId.');
+      }
+    } else if (isAskQuestionMessage(message)) {
+      const connector = this.findConnectorBySocket(socket);
+      if (!connector) {
+        return;
+      }
+      if (!connector.taskId) {
+        logger.error('Connector taskId is undefined, cannot ask question', { baseDir: connector.baseDir });
+        return;
+      }
+      const questionData: QuestionData = {
+        baseDir: connector.baseDir,
+        taskId: connector.taskId,
+        text: message.question,
+        subject: message.subject,
+        defaultAnswer: message.defaultAnswer,
+        isGroupQuestion: message.isGroupQuestion,
+      };
+      void this.projectManager.getProject(connector.baseDir).getTask(connector.taskId)?.askQuestion(questionData, false);
+    } else if (isSetModelsMessage(message)) {
+      const connector = this.findConnectorBySocket(socket);
+      if (!connector) {
+        return;
+      }
+      const modelsData: ModelsData = {
+        baseDir: connector.baseDir,
+        taskId: connector.taskId!,
+        ...message,
+      };
+
+      this.projectManager.getProject(connector.baseDir).getTask(connector.taskId)?.updateAiderModels(modelsData);
+    } else if (isUpdateContextFilesMessage(message)) {
+      const connector = this.findConnectorBySocket(socket);
+      if (!connector) {
+        return;
+      }
+      this.projectManager.getProject(connector.baseDir).getTask(connector.taskId)?.updateContextFiles(message.files);
+    } else if (isUseCommandOutputMessage(message)) {
+      logger.info('Use command output', { ...message });
+
+      const connector = this.findConnectorBySocket(socket);
+      if (!connector) {
+        return;
+      }
+      const project = this.projectManager.getProject(connector.baseDir);
+      if (message.finished) {
+        project.getTask(connector.taskId)?.closeCommandOutput(message.addToContext);
+      } else {
+        project.getTask(connector.taskId)?.openCommandOutput(message.command);
+      }
+    } else if (isTokensInfoMessage(message)) {
+      const connector = this.findConnectorBySocket(socket);
+      if (!connector) {
+        return;
+      }
+
+      const data: TokensInfoData = {
+        baseDir: connector.baseDir,
+        taskId: connector.taskId!,
+        ...message.info,
+      };
+      this.projectManager.getProject(connector.baseDir).getTask(connector.taskId)?.updateTokensInfo(data);
+    } else if (isPromptFinishedMessage(message)) {
+      const connector = this.findConnectorBySocket(socket);
+      if (!connector) {
+        return;
+      }
+      logger.info('Prompt finished', {
+        baseDir: connector.baseDir,
+        promptId: message.promptId,
+      });
+      this.projectManager.getProject(connector.baseDir).getTask(connector.taskId)?.promptFinished(message.promptId);
+    } else if (isUpdateRepoMapMessage(message)) {
+      const connector = this.findConnectorBySocket(socket);
+      if (!connector) {
+        return;
+      }
+      logger.debug('Updating repo map', { baseDir: connector.baseDir });
+      this.projectManager.getProject(connector.baseDir).getTask(connector.taskId)?.updateRepoMapFromConnector(message.repoMap);
+    } else if (isAddMessageMessage(message)) {
+      const connector = this.findConnectorBySocket(socket);
+      if (!connector) {
+        return;
+      }
+      void this.projectManager
+        .getProject(connector.baseDir)
+        .getTask(connector.taskId)
+        ?.addRoleContextMessage(message.role, message.content, message.usageReport);
+    } else {
+      logger.warn('Unknown message type: ', message);
+    }
+  };
+
   private processLogMessage = (socket: Socket, message: LogMessage) => {
-    if (this.isReadonlyMode && socket.data.clientRole !== 'connector') {
-      logger.warn('Forcing socket disconnect: log message from non-connector client in readonly mode', {
+    if (socket.data.clientRole !== SocketClientRole.Connector) {
+      logger.warn('Forcing socket disconnect: log message from non-connector client', {
         socketId: socket.id,
         address: socket.handshake?.address,
+        clientRole: socket.data.clientRole,
       });
       socket.disconnect(true);
       return;

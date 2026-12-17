@@ -23,13 +23,14 @@ import {
   SkillsApi,
   ReadonlyApi,
 } from '@/server/rest-api';
-import { AUTH_PASSWORD, AUTH_USERNAME, MCP_OAUTH_CALLBACK_PATH, READONLY_MODE, SERVER_PORT } from '@/constants';
+import { MCP_OAUTH_CALLBACK_PATH, READONLY_MODE, SERVER_PORT } from '@/constants';
 import logger from '@/logger';
 import { ProjectManager } from '@/project';
 import { EventsHandler } from '@/events-handler';
 import { Store } from '@/store';
 import { isDev, isElectron } from '@/app';
 import { PythonDependenciesInstaller } from '@/python-dependencies-installer';
+import { verifyBasicAuth } from '@/server/auth';
 import { createCorsOriginValidator } from '@/server/cors';
 import { serveRendererAssets } from '@/server/renderer-assets';
 import { requestTimeoutMiddleware } from '@/server/request-timeout';
@@ -38,9 +39,18 @@ export class ServerController {
   private readonly app = express();
   private isStarted = false;
   private readonlyReady = !READONLY_MODE;
+  private onServerStopped?: () => void;
 
   private get isReadonlyMode(): boolean {
     return READONLY_MODE || this.store.getSettings().server.readonly === true;
+  }
+
+  public isEnabled(): boolean {
+    return process.env.AIDER_DESK_HEADLESS === 'true' || this.isStarted;
+  }
+
+  public setOnServerStopped(callback: () => void): void {
+    this.onServerStopped = callback;
   }
 
   constructor(
@@ -60,7 +70,7 @@ export class ServerController {
       return;
     }
     // In headless mode, always allow requests regardless of server.enabled setting
-    if (process.env.AIDER_DESK_HEADLESS === 'true' || this.isStarted) {
+    if (this.isEnabled()) {
       next();
     } else {
       res.status(503).json({
@@ -75,33 +85,15 @@ export class ServerController {
       return;
     }
 
-    const settings = this.store.getSettings().server;
-
-    // Check if environment variables for auth are provided, which overrides settings
-    const useEnvAuth = !!(AUTH_USERNAME && AUTH_PASSWORD);
-    if (useEnvAuth) {
-      logger.info('Using Basic Auth credentials from environment variables AIDER_DESK_USERNAME and AIDER_DESK_PASSWORD');
-    }
-
-    if (useEnvAuth || settings.basicAuth.enabled) {
-      const authHeader = req.headers.authorization;
-      if (!authHeader || !authHeader.startsWith('Basic ')) {
+    const authResult = verifyBasicAuth(req.headers.authorization, this.store);
+    if (!authResult.authorized) {
+      if (authResult.reason === 'missing') {
         res.setHeader('WWW-Authenticate', 'Basic realm="AiderDesk"');
         res.status(401).send('Authentication required');
-        return;
-      }
-
-      const base64Credentials = authHeader.split(' ')[1];
-      const credentials = Buffer.from(base64Credentials, 'base64').toString('ascii');
-      const [username, password] = credentials.split(':');
-
-      const expectedUsername = useEnvAuth ? (AUTH_USERNAME as string) : settings.basicAuth.username;
-      const expectedPassword = useEnvAuth ? (AUTH_PASSWORD as string) : settings.basicAuth.password;
-
-      if (username !== expectedUsername || password !== expectedPassword) {
+      } else {
         res.status(401).send('Invalid credentials');
-        return;
       }
+      return;
     }
 
     next();
@@ -204,7 +196,6 @@ export class ServerController {
   }
 
   async close() {
-    // No need to stop server anymore - it's always attached
     this.server.off('request', this.app);
   }
 
@@ -226,6 +217,7 @@ export class ServerController {
     }
 
     this.isStarted = false;
+    this.onServerStopped?.();
     logger.info('Server stopped');
     return true;
   }
