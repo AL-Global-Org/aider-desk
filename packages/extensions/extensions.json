@@ -12,7 +12,7 @@
         "ui",
         "commands"
       ],
-      "installCount": 12
+      "installCount": 13
     },
     {
       "id": "custom-task-statuses",
@@ -26,7 +26,7 @@
         "commands",
         "ui"
       ],
-      "installCount": 7
+      "installCount": 8
     },
     {
       "id": "sudo",
@@ -51,7 +51,7 @@
       "capabilities": [
         "providers"
       ],
-      "installCount": 35
+      "installCount": 36
     },
     {
       "id": "jev",
@@ -76,7 +76,7 @@
         "tools",
         "ui"
       ],
-      "installCount": 70
+      "installCount": 71
     },
     {
       "id": "wakatime",
@@ -147,7 +147,7 @@
       "capabilities": [
         "modes"
       ],
-      "installCount": 210
+      "installCount": 212
     },
     {
       "id": "protected-paths",
@@ -159,7 +159,7 @@
       "capabilities": [
         "security"
       ],
-      "installCount": 86
+      "installCount": 88
     },
     {
       "id": "permission-gate",
@@ -170,7 +170,7 @@
       "capabilities": [
         "security"
       ],
-      "installCount": 58
+      "installCount": 59
     },
     {
       "id": "ultrathink",
@@ -205,7 +205,7 @@
       "capabilities": [
         "context"
       ],
-      "installCount": 112
+      "installCount": 114
     },
     {
       "id": "learn",
@@ -218,7 +218,7 @@
         "commands",
         "tools"
       ],
-      "installCount": 151
+      "installCount": 152
     },
     {
       "id": "legacy-system-prompt",
@@ -230,7 +230,7 @@
       "capabilities": [
         "context"
       ],
-      "installCount": 34
+      "installCount": 35
     },
     {
       "id": "sound-notification",
@@ -324,7 +324,7 @@
         "context",
         "commands"
       ],
-      "installCount": 121
+      "installCount": 122
     },
     {
       "id": "context-autocompletion-words",
@@ -336,7 +336,7 @@
       "capabilities": [
         "context"
       ],
-      "installCount": 49
+      "installCount": 50
     },
     {
       "id": "lsp",
@@ -349,7 +349,7 @@
         "tools",
         "code-intelligence"
       ],
-      "installCount": 134
+      "installCount": 135
     },
     {
       "id": "plannotator",
@@ -364,7 +364,7 @@
         "commands",
         "workflows"
       ],
-      "installCount": 48
+      "installCount": 49
     },
     {
       "id": "programmatic-tool-calls",
@@ -376,7 +376,7 @@
       "capabilities": [
         "tools"
       ],
-      "installCount": 64
+      "installCount": 66
     },
     {
       "id": "ui-placement-demo",
@@ -388,7 +388,7 @@
         "ui",
         "example"
       ],
-      "installCount": 32
+      "installCount": 33
     },
     {
       "id": "multi-model-run",
@@ -401,7 +401,7 @@
         "ui",
         "workflows"
       ],
-      "installCount": 32
+      "installCount": 33
     },
     {
       "id": "providers-quota-extension",
@@ -442,7 +442,7 @@
         "linux",
         "macos"
       ],
-      "installCount": 72
+      "installCount": 73
     },
     {
       "id": "searxng-search",
@@ -455,7 +455,7 @@
         "tools",
         "search"
       ],
-      "installCount": 58
+      "installCount": 59
     },
     {
       "id": "seek",
@@ -484,7 +484,7 @@
       "capabilities": [
         "metrics"
       ],
-      "installCount": 195
+      "installCount": 196
     },
     {
       "id": "verifier",
@@ -497,7 +497,7 @@
         "workflows",
         "ui"
       ],
-      "installCount": 94
+      "installCount": 95
     },
     {
       "id": "bmad",
@@ -523,7 +523,7 @@
         "providers",
         "agent-loop"
       ],
-      "installCount": 42
+      "installCount": 44
     },
     {
       "id": "auggie-sdk",
@@ -599,7 +599,7 @@
         "tools",
         "search"
       ],
-      "installCount": 151
+      "installCount": 152
     },
     {
       "id": "kanban",
@@ -611,7 +611,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 85
+      "installCount": 86
     },
     {
       "id": "doom",
@@ -636,7 +636,7 @@
         "agents",
         "example"
       ],
-      "installCount": 94
+      "installCount": 95
     },
     {
       "id": "wigolo",
@@ -662,7 +662,7 @@
         "security",
         "commands"
       ],
-      "installCount": 76
+      "installCount": 77
     },
     {
       "id": "git-log",
@@ -686,7 +686,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 251
+      "installCount": 252
     },
     {
       "id": "task-scheduler",
@@ -712,7 +712,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 239
+      "installCount": 240
     },
     {
       "id": "dbx",
@@ -737,7 +737,7 @@
         "ui",
         "commands"
       ],
-      "installCount": 45
+      "installCount": 46
     },
     {
       "id": "scratches",
