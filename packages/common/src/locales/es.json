@@ -1226,6 +1226,8 @@
     },
     "server": {
       "description": "Activa el servidor en el puerto 24337 para acceder a AiderDesk desde aplicaciones externas",
+      "bindAddress": "Dirección de enlace",
+      "bindAddressDescription": "Dirección de interfaz de red en la que escucha el servidor (p. ej., 0.0.0.0 para todas las interfaces/LAN, 127.0.0.1 solo para acceso local). AIDER_DESK_HOST tiene prioridad.",
       "status": "Estado",
       "running": "En ejecución",
       "enableBasicAuth": "Activar autenticación básica",
@@ -1242,6 +1244,8 @@
       "start": "Iniciar",
       "stop": "Detener",
       "stopped": "Detenido",
+      "startFailed": "No se pudo iniciar el servidor. Comprueba que la dirección de enlace sea válida y esté disponible.",
+      "stopFailed": "No se pudo detener el servidor.",
       "copyUrl": "Copiar URL",
       "tunnelManagement": "Gestión de túneles",
       "tunnelDescription": "Crea un túnel de Cloudflare para acceder de forma segura a tu servidor desde redes externas. Usa autenticación siempre que expongas el servidor hacia afuera.",

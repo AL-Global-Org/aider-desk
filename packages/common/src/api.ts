@@ -7,6 +7,7 @@ import {
   ClearTaskData,
   ContextInfoData,
   CloudflareTunnelStatus,
+  StartServerOptions,
   CommandOutputData,
   ContextFilesUpdatedData,
   ContextMenuParams,
@@ -112,7 +113,7 @@ export interface ApplicationAPI {
   saveSettings: (settings: SettingsData) => Promise<SettingsData>;
   trackOnboarding: (action: OnboardingAction) => Promise<void>;
   isManageServerSupported: () => boolean;
-  startServer: (username?: string, password?: string) => Promise<boolean>;
+  startServer: (username?: string, password?: string, options?: StartServerOptions) => Promise<boolean>;
   stopServer: () => Promise<boolean>;
   startCloudflareTunnel: () => Promise<boolean>;
   stopCloudflareTunnel: () => Promise<void>;

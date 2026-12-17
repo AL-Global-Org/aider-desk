@@ -1225,6 +1225,8 @@
     },
     "server": {
       "description": "포트 24337에서 서버를 활성화하여 외부 애플리케이션에서 AiderDesk에 접근할 수 있게 합니다",
+      "bindAddress": "바인드 주소",
+      "bindAddressDescription": "서버가 수신 대기할 네트워크 인터페이스 주소입니다(예: 모든 인터페이스/LAN은 0.0.0.0, 로컬 전용은 127.0.0.1). AIDER_DESK_HOST 환경 변수가 우선 적용됩니다.",
       "status": "상태",
       "running": "실행 중",
       "enableBasicAuth": "기본 인증 사용",
@@ -1239,6 +1241,8 @@
       "start": "시작",
       "stop": "중지",
       "stopped": "중지됨",
+      "startFailed": "서버를 시작하지 못했습니다. 바인드 주소가 유효하고 사용 가능한지 확인하세요.",
+      "stopFailed": "서버를 중지하지 못했습니다.",
       "copyUrl": "URL 복사",
       "tunnelManagement": "터널 관리",
       "tunnelDescription": "외부 네트워크에서 서버에 안전하게 접근할 수 있도록 Cloudflare 터널을 생성합니다. 서버를 외부에 노출할 때는 반드시 인증을 사용하세요.",

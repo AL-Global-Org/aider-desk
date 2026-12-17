@@ -1245,9 +1245,7 @@ export class BrowserApi implements ApplicationAPI {
     return false;
   }
 
-  startServer(username?: string, password?: string): Promise<boolean> {
-    void username;
-    void password;
+  startServer(): Promise<boolean> {
     // Server control not supported in browser mode
     return Promise.resolve(false);
   }

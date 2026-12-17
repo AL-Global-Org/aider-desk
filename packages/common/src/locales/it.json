@@ -1222,6 +1222,8 @@
     },
     "server": {
       "description": "Abilita il server sulla porta 24337 per accedere a AiderDesk da applicazioni esterne",
+      "bindAddress": "Indirizzo di bind",
+      "bindAddressDescription": "Indirizzo dell'interfaccia di rete su cui il server è in ascolto (es. 0.0.0.0 per tutte le interfacce/LAN, 127.0.0.1 solo per accesso locale). Sovrascritto da AIDER_DESK_HOST.",
       "status": "Stato",
       "running": "In esecuzione",
       "enableBasicAuth": "Abilita l'autenticazione di base",
@@ -1238,6 +1240,8 @@
       "start": "Avvia",
       "stop": "Ferma",
       "stopped": "Fermato",
+      "startFailed": "Impossibile avviare il server. Verifica che l'indirizzo di bind sia valido e disponibile.",
+      "stopFailed": "Impossibile fermare il server.",
       "copyUrl": "Copia URL",
       "tunnelManagement": "Gestione tunnel",
       "tunnelDescription": "Crea un tunnel Cloudflare per accedere in modo sicuro al tuo server da reti esterne. Assicurati di utilizzare l'autenticazione quando esponi il server all'esterno.",

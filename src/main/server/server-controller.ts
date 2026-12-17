@@ -32,6 +32,7 @@ import { isDev, isElectron } from '@/app';
 import { PythonDependenciesInstaller } from '@/python-dependencies-installer';
 import { verifyBasicAuth } from '@/server/auth';
 import { createCorsOriginValidator } from '@/server/cors';
+import { LOOPBACK_HOST, resolveServerHost, setActiveServerHost } from '@/server/host';
 import { serveRendererAssets } from '@/server/renderer-assets';
 import { requestTimeoutMiddleware } from '@/server/request-timeout';
 
@@ -40,6 +41,8 @@ export class ServerController {
   private isStarted = false;
   private readonlyReady = !READONLY_MODE;
   private onServerStopped?: () => void;
+  private currentBindHost?: string;
+  private boundPort?: number;
 
   private get isReadonlyMode(): boolean {
     return READONLY_MODE || this.store.getSettings().server.readonly === true;
@@ -47,6 +50,10 @@ export class ServerController {
 
   public isEnabled(): boolean {
     return process.env.AIDER_DESK_HEADLESS === 'true' || this.isStarted;
+  }
+
+  public getBindHost(): string | undefined {
+    return this.currentBindHost;
   }
 
   public setOnServerStopped(callback: () => void): void {
@@ -59,6 +66,7 @@ export class ServerController {
     private readonly eventsHandler: EventsHandler,
     private readonly store: Store,
     private readonly pythonInstaller: PythonDependenciesInstaller,
+    private readonly port: number = SERVER_PORT,
   ) {
     this.init();
   }
@@ -191,6 +199,82 @@ export class ServerController {
     this.isStarted = this.store.getSettings().server.enabled;
   }
 
+  private listenOnHost(host: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const onError = (err: Error) => {
+        this.server.off('listening', onListening);
+        reject(err);
+      };
+      const onListening = () => {
+        this.server.off('error', onError);
+        const address = this.server.address();
+        if (address && typeof address === 'object') {
+          this.boundPort = address.port;
+        }
+        this.currentBindHost = host;
+        setActiveServerHost(host);
+        resolve();
+      };
+      this.server.once('error', onError);
+      this.server.once('listening', onListening);
+      this.server.listen(this.boundPort ?? this.port, host);
+    });
+  }
+
+  private closeListener(): Promise<void> {
+    if (!this.server.listening) {
+      return Promise.resolve();
+    }
+    return new Promise((resolve, reject) => {
+      this.server.close((err) => {
+        if (err) {
+          reject(err);
+        } else {
+          resolve();
+        }
+      });
+      this.server.closeAllConnections();
+    });
+  }
+
+  private async rebind(targetHost: string): Promise<boolean> {
+    if (this.server.listening && this.currentBindHost === targetHost) {
+      return true;
+    }
+
+    const previousHost = this.currentBindHost;
+    try {
+      await this.closeListener();
+      await this.listenOnHost(targetHost);
+      logger.info(`AiderDesk server listening on http://${targetHost}:${this.boundPort ?? this.port}`);
+      return true;
+    } catch (error) {
+      logger.error(`Failed to bind server to ${targetHost}:${this.boundPort ?? this.port}`, {
+        error: error instanceof Error ? error.message : String(error),
+      });
+      if (previousHost && previousHost !== targetHost && !this.server.listening) {
+        try {
+          await this.listenOnHost(previousHost);
+          logger.info(`Restored AiderDesk server listener on http://${previousHost}:${this.boundPort ?? this.port}`);
+        } catch (rollbackError) {
+          logger.error(`Failed to restore server listener on ${previousHost}`, {
+            error: rollbackError instanceof Error ? rollbackError.message : String(rollbackError),
+          });
+        }
+      }
+      return false;
+    }
+  }
+
+  async listen(): Promise<void> {
+    const initialHost = this.isEnabled() ? resolveServerHost(this.store.getSettings().server?.host) : LOOPBACK_HOST;
+    const bound = await this.rebind(initialHost);
+    if (!bound && initialHost !== LOOPBACK_HOST) {
+      this.isStarted = false;
+      await this.rebind(LOOPBACK_HOST);
+    }
+  }
+
   setReadonlyReady(): void {
     this.readonlyReady = true;
   }
@@ -199,10 +283,20 @@ export class ServerController {
     this.server.off('request', this.app);
   }
 
-  async startServer() {
+  async startServer(host?: string, onBeforeEnable?: () => Promise<void>): Promise<boolean> {
     if (this.isStarted) {
       logger.info('Server already started');
       return false;
+    }
+
+    const targetHost = resolveServerHost(host ?? this.store.getSettings().server?.host);
+    const bound = await this.rebind(targetHost);
+    if (!bound) {
+      return false;
+    }
+
+    if (onBeforeEnable) {
+      await onBeforeEnable();
     }
 
     this.isStarted = true;
@@ -210,7 +304,7 @@ export class ServerController {
     return true;
   }
 
-  async stopServer() {
+  async stopServer(): Promise<boolean> {
     if (!this.isStarted) {
       logger.info('Server already stopped');
       return false;
@@ -218,6 +312,9 @@ export class ServerController {
 
     this.isStarted = false;
     this.onServerStopped?.();
+    if (process.env.AIDER_DESK_HEADLESS !== 'true') {
+      await this.rebind(LOOPBACK_HOST);
+    }
     logger.info('Server stopped');
     return true;
   }

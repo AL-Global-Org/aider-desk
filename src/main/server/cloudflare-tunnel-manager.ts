@@ -4,6 +4,7 @@ import { Tunnel, use as setCloudflaredBinary } from 'cloudflared';
 import { CLOUDFLARED_BINARY_PATH, SERVER_PORT } from '@/constants';
 import logger from '@/logger';
 import { isDev } from '@/app';
+import { getLocalServerHost } from '@/server/host';
 
 export class CloudflareTunnelManager {
   private tunnel?: Tunnel;
@@ -19,9 +20,10 @@ export class CloudflareTunnelManager {
       setCloudflaredBinary(CLOUDFLARED_BINARY_PATH);
     }
 
+    const host = isDev() ? 'localhost' : getLocalServerHost();
     const port = isDev() ? 5173 : SERVER_PORT;
-    logger.info('Starting tunnel...', { port });
-    this.tunnel = Tunnel.quick(`http://localhost:${port}`);
+    logger.info('Starting tunnel...', { host, port });
+    this.tunnel = Tunnel.quick(`http://${host}:${port}`);
 
     try {
       // Wait for URL

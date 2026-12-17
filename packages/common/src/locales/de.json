@@ -1222,6 +1222,8 @@
     },
     "server": {
       "description": "Server auf Port 24337 aktivieren, um von externen Anwendungen auf AiderDesk zuzugreifen",
+      "bindAddress": "Bind-Adresse",
+      "bindAddressDescription": "Netzwerkschnittstellenadresse, auf der der Server lauscht (z. B. 0.0.0.0 für alle Schnittstellen/LAN, 127.0.0.1 nur für lokalen Zugriff). Wird von AIDER_DESK_HOST überschrieben.",
       "status": "Status",
       "running": "Läuft",
       "enableBasicAuth": "Einfache Authentifizierung aktivieren",
@@ -1238,6 +1240,8 @@
       "start": "Starten",
       "stop": "Stoppen",
       "stopped": "Gestoppt",
+      "startFailed": "Server konnte nicht gestartet werden. Prüfen Sie, ob die Bind-Adresse gültig und verfügbar ist.",
+      "stopFailed": "Server konnte nicht gestoppt werden.",
       "copyUrl": "URL kopieren",
       "tunnelManagement": "Tunnel-Verwaltung",
       "tunnelDescription": "Erstellen Sie einen Cloudflare-Tunnel, um von externen Netzwerken sicher auf Ihren Server zuzugreifen. Stellen Sie sicher, dass Sie die Authentifizierung verwenden, wenn Sie den Server extern zugänglich machen.",

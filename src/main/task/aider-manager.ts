@@ -12,6 +12,7 @@ import { resolveAiderSettings } from '@common/aider';
 import { AIDER_DESK_CONNECTOR_DIR, AIDER_DESK_PROJECT_RULES_DIR, AIDER_DESK_TASKS_DIR, PID_FILES_DIR, PYTHON_COMMAND, SERVER_PORT } from '@/constants';
 import { Connector } from '@/connector';
 import { CONNECTOR_TOKEN } from '@/connector/connector-auth';
+import { getLocalServerHost } from '@/server/host';
 import logger from '@/logger';
 import { Store } from '@/store';
 import { ModelManager } from '@/models';
@@ -183,7 +184,7 @@ export class AiderManager {
       BASE_DIR: this.task.getProjectDir(),
       TASK_ID: this.task.task.id,
       TASK_DIR: this.task.getTaskDir(),
-      CONNECTOR_SERVER_URL: `http://localhost:${SERVER_PORT}`,
+      CONNECTOR_SERVER_URL: `http://${getLocalServerHost(settings.server?.host)}:${SERVER_PORT}`,
       AIDER_DESK_CONNECTOR_TOKEN: CONNECTOR_TOKEN,
       CONNECTOR_CONFIRM_BEFORE_EDIT: settings.aider.confirmBeforeEdit ? '1' : '0',
     };

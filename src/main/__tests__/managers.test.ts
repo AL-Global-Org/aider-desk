@@ -4,6 +4,7 @@ import type { Store } from '@/store';
 
 const createManager = () => ({
   init: vi.fn().mockResolvedValue(undefined),
+  listen: vi.fn().mockResolvedValue(undefined),
   close: vi.fn().mockResolvedValue(undefined),
   dispose: vi.fn().mockResolvedValue(undefined),
   destroy: vi.fn().mockResolvedValue(undefined),

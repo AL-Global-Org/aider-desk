@@ -2,6 +2,7 @@
 
 ## [UNRELEASED]
 
+- added configurable Bind Address for the REST API server (overridable via `AIDER_DESK_HOST`) with live rebinding on start/stop, loopback-only binding while stopped, and persisting edited server settings when starting
 - fixed unauthenticated Socket.IO access bypassing server enabled state, Basic Auth and connector token checks, and switched secret comparisons to timing-safe equality
 - fixed disabled Checkbox components still accepting clicks and added disabled styling to Checkbox and Input
 - added `update_task` agent tool to rename tasks, change state (including custom states), archive/unarchive, pin/unpin and change autonomy mode, agent profile or model

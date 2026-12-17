@@ -434,6 +434,12 @@ export interface CloudflareTunnelStatus {
   url?: string;
 }
 
+export interface StartServerOptions {
+  host?: string;
+  readonly?: boolean;
+  readonlyExtensionUi?: boolean;
+}
+
 export interface WindowState {
   width: number;
   height: number;
@@ -913,6 +919,7 @@ export interface SettingsData {
   promptBehavior: PromptBehavior;
   server: {
     enabled: boolean;
+    host?: string;
     readonly: boolean;
     readonlyExtensionUi?: boolean;
     basicAuth: {

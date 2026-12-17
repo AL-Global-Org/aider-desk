@@ -1226,6 +1226,8 @@
     },
     "server": {
       "description": "Enable server on port 24337 to access AiderDesk from external applications",
+      "bindAddress": "Bind Address",
+      "bindAddressDescription": "Network interface address the server listens on (e.g., 0.0.0.0 for all interfaces/LAN, 127.0.0.1 for local access only). Overridden by AIDER_DESK_HOST.",
       "status": "Status",
       "running": "Running",
       "enableBasicAuth": "Enable Basic Authentication",
@@ -1242,6 +1244,8 @@
       "start": "Start",
       "stop": "Stop",
       "stopped": "Stopped",
+      "startFailed": "Failed to start server. Check that the bind address is valid and available.",
+      "stopFailed": "Failed to stop server.",
       "copyUrl": "Copy URL",
       "tunnelManagement": "Tunnel Management",
       "tunnelDescription": "Create a Cloudflare tunnel to securely access your server from external networks. Make sure to use Authentication when exposing the server externally.",

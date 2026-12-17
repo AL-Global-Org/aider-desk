@@ -1290,6 +1290,8 @@
     "server": {
       "status": "服务器状态",
       "description": "启用 服务器，允许您通过浏览器在端口 24337 访问 AiderDesk",
+      "bindAddress": "绑定地址",
+      "bindAddressDescription": "服务器监听的网络接口地址（例如 0.0.0.0 表示所有接口/局域网，127.0.0.1 仅限本地访问）。可被 AIDER_DESK_HOST 环境变量覆盖。",
       "running": "运行中",
       "enableBasicAuth": "启用基本身份验证",
       "enableBasicAuthDescription": "需要用户名和密码用于浏览器访问和 API 调用",
@@ -1305,6 +1307,8 @@
       "start": "启动",
       "stop": "停止",
       "stopped": "已停止",
+      "startFailed": "启动服务器失败。请检查绑定地址是否有效且可用。",
+      "stopFailed": "停止服务器失败。",
       "copyUrl": "复制 URL",
       "tunnelManagement": "隧道管理",
       "tunnelDescription": "创建 Cloudflare 隧道以安全地从外部网络访问您的服务器。当对外暴露服务器时，请务必使用身份验证。",

@@ -88,6 +88,7 @@ export const DEFAULT_SETTINGS: SettingsData = {
   },
   server: {
     enabled: false,
+    host: '0.0.0.0',
     readonly: false,
     readonlyExtensionUi: true,
     basicAuth: {

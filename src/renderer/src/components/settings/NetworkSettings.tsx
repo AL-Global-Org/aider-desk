@@ -13,6 +13,7 @@ import { ChipListInput } from '../common/ChipListInput';
 import { useApi } from '@/contexts/ApiContext';
 import { IconButton } from '@/components/common/IconButton';
 import { InfoIcon } from '@/components/common/InfoIcon';
+import { showErrorNotification } from '@/utils/notifications';
 
 type Props = {
   settings: SettingsData;
@@ -93,7 +94,11 @@ export const NetworkSettings = ({ settings, setSettings }: Props) => {
         // Start server with current credentials if basic auth is enabled
         const username = settings.server.basicAuth.enabled ? settings.server.basicAuth.username : undefined;
         const password = settings.server.basicAuth.enabled ? settings.server.basicAuth.password : undefined;
-        success = await api.startServer(username, password);
+        success = await api.startServer(username, password, {
+          host: settings.server.host,
+          readonly: settings.server.readonly,
+          readonlyExtensionUi: settings.server.readonlyExtensionUi,
+        });
       } else {
         // Stop server
         success = await api.stopServer();
@@ -109,14 +114,24 @@ export const NetworkSettings = ({ settings, setSettings }: Props) => {
           },
         });
       } else {
-        // Handle failure (could add toast notification here)
+        showErrorNotification(t(isStarting ? 'settings.server.startFailed' : 'settings.server.stopFailed'));
       }
     } catch {
-      // Handle error (could add toast notification here)
+      showErrorNotification(t(isStarting ? 'settings.server.startFailed' : 'settings.server.stopFailed'));
     } finally {
       setIsLoading(false);
       setOperation(null);
     }
+  };
+
+  const handleHostChange = (e: ChangeEvent<HTMLInputElement>) => {
+    setSettings({
+      ...settings,
+      server: {
+        ...settings.server,
+        host: e.target.value,
+      },
+    });
   };
 
   const handleReadonlyChange = (checked: boolean) => {
@@ -307,12 +322,7 @@ export const NetworkSettings = ({ settings, setSettings }: Props) => {
   const renderCorsSection = () => (
     <div className="space-y-2">
       <div className="flex items-center">
-        <Checkbox
-          label={t('settings.server.enableCors')}
-          checked={settings.server.cors.enabled}
-          onChange={handleCorsEnabledChange}
-          disabled={isServerRunning}
-        />
+        <Checkbox label={t('settings.server.enableCors')} checked={settings.server.cors.enabled} onChange={handleCorsEnabledChange} />
         <InfoIcon tooltip={t('settings.server.enableCorsDescription')} />
       </div>
       {settings.server.cors.enabled && (
@@ -345,6 +355,21 @@ export const NetworkSettings = ({ settings, setSettings }: Props) => {
 
       <Section id="network-server" title={t('settings.tabs.server')}>
         <div className="p-4 space-y-3">
+          <Input
+            label={
+              <div className="flex items-center">
+                <span className="text-xs">{t('settings.server.bindAddress')}</span>
+                <InfoIcon tooltip={t('settings.server.bindAddressDescription')} />
+              </div>
+            }
+            value={settings.server.host ?? '0.0.0.0'}
+            onChange={handleHostChange}
+            type="text"
+            placeholder="0.0.0.0"
+            size="sm"
+            disabled={isServerRunning}
+          />
+
           <div className="space-y-3">
             <div className="flex items-center">
               <Checkbox
@@ -363,6 +388,7 @@ export const NetworkSettings = ({ settings, setSettings }: Props) => {
                   onChange={handleUsernameChange}
                   type="text"
                   placeholder="admin"
+                  disabled={isServerRunning}
                 />
                 <Input
                   label={<div className="text-xs">{t('settings.server.password')}</div>}
@@ -370,6 +396,7 @@ export const NetworkSettings = ({ settings, setSettings }: Props) => {
                   onChange={handlePasswordChange}
                   type="password"
                   placeholder="password"
+                  disabled={isServerRunning}
                 />
               </div>
             )}
@@ -391,6 +418,7 @@ export const NetworkSettings = ({ settings, setSettings }: Props) => {
                 label={t('settings.server.enableReadonlyExtensionUi')}
                 checked={settings.server.readonlyExtensionUi ?? true}
                 onChange={handleReadonlyExtensionUiChange}
+                disabled={isServerRunning}
               />
               <InfoIcon tooltip={t('settings.server.enableReadonlyExtensionUiDescription')} />
             </div>

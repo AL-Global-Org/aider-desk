@@ -6,6 +6,7 @@ import {
   AutonomyMode,
   BranchInfo,
   CloudflareTunnelStatus,
+  StartServerOptions,
   CommandsData,
   ContextMessage,
   CreateTaskParams,
@@ -85,7 +86,7 @@ import {
 } from '@/utils';
 import { search } from '@/utils/probe';
 import { expandTilde } from '@/agent/utils';
-import { AIDER_DESK_TASKS_DIR, AIDER_DESK_TMP_DIR, LOGS_DIR } from '@/constants';
+import { AIDER_DESK_TASKS_DIR, AIDER_DESK_TMP_DIR, DEFAULT_SERVER_HOST, LOGS_DIR } from '@/constants';
 import { EventManager } from '@/events';
 import { getInputPromptBroker } from '@/extensions/input-prompt-broker';
 import { isElectron } from '@/app';
@@ -1373,13 +1374,16 @@ export class EventsHandler {
     this.eventManager.sendTaskMessageRemoved(baseDir, taskId, removedIds);
   }
 
-  async enableServer(username?: string, password?: string): Promise<SettingsData> {
+  async enableServer(username?: string, password?: string, options?: StartServerOptions): Promise<SettingsData> {
     const currentSettings = this.store.getSettings();
     const updatedSettings: SettingsData = {
       ...currentSettings,
       server: {
         ...currentSettings.server,
         enabled: true,
+        ...(options?.host !== undefined ? { host: options.host.trim() || DEFAULT_SERVER_HOST } : {}),
+        ...(options?.readonly !== undefined ? { readonly: options.readonly } : {}),
+        ...(options?.readonlyExtensionUi !== undefined ? { readonlyExtensionUi: options.readonlyExtensionUi } : {}),
         basicAuth: {
           ...currentSettings.server.basicAuth,
           enabled: Boolean(username && password),

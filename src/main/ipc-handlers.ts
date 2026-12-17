@@ -9,6 +9,7 @@ import {
   ProviderProfile,
   QueuedPromptData,
   SettingsData,
+  StartServerOptions,
   SystemLogLevel,
   TaskData,
   CreateTaskParams,
@@ -735,12 +736,10 @@ export const setupIpcHandlers = (eventsHandler: EventsHandler, serverController:
   });
 
   // Server control handlers
-  ipcMain.handle('start-server', async (_, username?: string, password?: string) => {
-    const started = await serverController.startServer();
-    if (started) {
-      await eventsHandler.enableServer(username, password);
-    }
-    return started;
+  ipcMain.handle('start-server', async (_, username?: string, password?: string, options?: StartServerOptions) => {
+    return await serverController.startServer(options?.host, async () => {
+      await eventsHandler.enableServer(username, password, options);
+    });
   });
 
   ipcMain.handle('stop-server', async () => {
