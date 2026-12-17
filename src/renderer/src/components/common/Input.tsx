@@ -23,7 +23,7 @@ export const Input = forwardRef<HTMLInputElement, Props>(({ wrapperClassName, la
         spellCheck={false}
         {...props}
         className={twMerge(
-          'w-full bg-bg-secondary-light border-2 border-border-default rounded focus:outline-none focus:border-border-light text-text-primary placeholder-text-muted',
+          'w-full bg-bg-secondary-light border-2 border-border-default rounded focus:outline-none focus:border-border-light text-text-primary placeholder-text-muted disabled:opacity-50 disabled:cursor-not-allowed',
           sizeClasses[size],
           className,
         )}

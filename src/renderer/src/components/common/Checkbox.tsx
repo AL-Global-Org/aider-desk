@@ -1,4 +1,4 @@
-import { InputHTMLAttributes, ReactNode } from 'react';
+import { InputHTMLAttributes, MouseEvent, ReactNode } from 'react';
 import { clsx } from 'clsx';
 
 import { Tooltip } from '@/components/ui/Tooltip';
@@ -12,11 +12,25 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'size' | 'onChange'> & 
   tooltip?: string;
 };
 
-export const Checkbox = ({ label, checked, onChange, className = '', size = 'sm', tooltip, ...props }: Props) => {
+export const Checkbox = ({ label, checked, onChange, className = '', size = 'sm', tooltip, disabled, ...props }: Props) => {
+  const handleClick = () => {
+    if (!disabled) {
+      onChange(!checked);
+    }
+  };
+
+  const handleBoxClick = (e: MouseEvent<HTMLDivElement>) => {
+    e.stopPropagation();
+    if (!disabled) {
+      onChange(!checked);
+    }
+  };
+
   const checkbox = (
     <div
       className={clsx(
-        'flex items-center cursor-pointer',
+        'flex items-center',
+        disabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer',
         {
           'text-2xs': size === 'xs',
           'text-xs': size === 'sm',
@@ -24,18 +38,13 @@ export const Checkbox = ({ label, checked, onChange, className = '', size = 'sm'
         },
         className,
       )}
-      onClick={() => onChange(!checked)}
+      onClick={handleClick}
     >
-      <div
-        className="relative flex items-center justify-center"
-        onClick={(e) => {
-          e.stopPropagation();
-          onChange(!checked);
-        }}
-      >
+      <div className="relative flex items-center justify-center" onClick={handleBoxClick}>
         <input
           type="checkbox"
           checked={checked}
+          disabled={disabled}
           className="sr-only" // Hide the actual input but keep it accessible
           readOnly
           {...props}
