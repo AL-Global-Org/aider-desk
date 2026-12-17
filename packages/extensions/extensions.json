@@ -147,7 +147,7 @@
       "capabilities": [
         "modes"
       ],
-      "installCount": 205
+      "installCount": 206
     },
     {
       "id": "protected-paths",
@@ -159,7 +159,7 @@
       "capabilities": [
         "security"
       ],
-      "installCount": 84
+      "installCount": 85
     },
     {
       "id": "permission-gate",
@@ -170,7 +170,7 @@
       "capabilities": [
         "security"
       ],
-      "installCount": 57
+      "installCount": 58
     },
     {
       "id": "ultrathink",
@@ -230,7 +230,7 @@
       "capabilities": [
         "context"
       ],
-      "installCount": 33
+      "installCount": 34
     },
     {
       "id": "sound-notification",
@@ -275,7 +275,7 @@
         "linux",
         "macos"
       ],
-      "installCount": 58
+      "installCount": 59
     },
     {
       "id": "redact-secrets",
@@ -324,7 +324,7 @@
         "context",
         "commands"
       ],
-      "installCount": 120
+      "installCount": 121
     },
     {
       "id": "context-autocompletion-words",
@@ -349,7 +349,7 @@
         "tools",
         "code-intelligence"
       ],
-      "installCount": 133
+      "installCount": 134
     },
     {
       "id": "plannotator",
@@ -425,7 +425,7 @@
       "capabilities": [
         "providers"
       ],
-      "installCount": 71
+      "installCount": 72
     },
     {
       "id": "fff",
@@ -484,7 +484,7 @@
       "capabilities": [
         "metrics"
       ],
-      "installCount": 192
+      "installCount": 193
     },
     {
       "id": "verifier",
@@ -586,7 +586,7 @@
         "events",
         "ui"
       ],
-      "installCount": 67
+      "installCount": 68
     },
     {
       "id": "codegraph",
@@ -662,7 +662,7 @@
         "security",
         "commands"
       ],
-      "installCount": 75
+      "installCount": 76
     },
     {
       "id": "git-log",
@@ -674,7 +674,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 84
+      "installCount": 85
     },
     {
       "id": "skill-gallery",
@@ -737,7 +737,7 @@
         "ui",
         "commands"
       ],
-      "installCount": 44
+      "installCount": 45
     },
     {
       "id": "scratches",
