@@ -1,4 +1,4 @@
-import { execSync } from 'child_process';
+import { spawnSync } from 'child_process';
 import { join } from 'path';
 import os from 'os';
 
@@ -6,6 +6,7 @@ import icon from '../../../resources/icon.png?asset';
 
 import { isElectron } from '@/app';
 import logger from '@/logger';
+import { isSafeExternalUrl } from '@/utils/url-validation';
 
 /**
  * Opens a URL either in external browser or a new BrowserWindow.
@@ -22,6 +23,12 @@ export const openUrl = async (url: string, target: 'external' | 'window' = 'wind
     const { shell, BrowserWindow } = await import('electron');
 
     if (target === 'window') {
+      const isInternalRoute = url.startsWith('#/');
+      if (!isInternalRoute && !isSafeExternalUrl(url)) {
+        logger.warn(`[openUrl] Blocked opening window with unsafe URL scheme: ${url}`);
+        return null;
+      }
+
       try {
         const win = new BrowserWindow({
           width: 1200,
@@ -36,9 +43,18 @@ export const openUrl = async (url: string, target: 'external' | 'window' = 'wind
         win.removeMenu();
         win.maximize();
 
+        win.webContents.setWindowOpenHandler((details) => {
+          if (isSafeExternalUrl(details.url)) {
+            void shell.openExternal(details.url);
+          } else {
+            logger.warn(`[openUrl] Blocked opening window with unsafe URL scheme: ${details.url}`);
+          }
+          return { action: 'deny' };
+        });
+
         // If URL starts with #/, it's an internal app route
         let loadUrl = url;
-        if (url.startsWith('#/')) {
+        if (isInternalRoute) {
           loadUrl = process.env['ELECTRON_RENDERER_URL']
             ? `${process.env['ELECTRON_RENDERER_URL']}${url}`
             : `file://${join(__dirname, '../renderer/index.html')}${url}`;
@@ -51,12 +67,20 @@ export const openUrl = async (url: string, target: 'external' | 'window' = 'wind
         throw error;
       }
     } else {
+      if (!isSafeExternalUrl(url)) {
+        logger.warn(`[openUrl] Blocked opening URL with unsafe scheme: ${url}`);
+        return null;
+      }
       await shell.openExternal(url);
       return null;
     }
   } else {
     if (target === 'window') {
       logger.warn('[openUrl] Opening URL in window not supported in headless mode, opening externally');
+    }
+    if (!isSafeExternalUrl(url)) {
+      logger.warn(`[openUrl] Blocked opening URL with unsafe scheme: ${url}`);
+      return null;
     }
     openInExternalBrowser(url);
     return null;
@@ -73,20 +97,33 @@ const openInExternalBrowser = (url: string): void => {
     const platform = process.platform;
     const wsl = platform === 'linux' && os.release().toLowerCase().includes('microsoft');
 
+    let command: string;
+    let args: string[];
     if (browser) {
       if (process.env.PLANNOTATOR_BROWSER && platform === 'darwin') {
-        execSync(`open -a ${JSON.stringify(browser)} ${JSON.stringify(url)}`, { stdio: 'ignore' });
-      } else if (platform === 'win32' || wsl) {
-        execSync(`cmd.exe /c start "" ${JSON.stringify(browser)} ${JSON.stringify(url)}`, { stdio: 'ignore' });
+        command = 'open';
+        args = ['-a', browser, url];
       } else {
-        execSync(`${JSON.stringify(browser)} ${JSON.stringify(url)}`, { stdio: 'ignore' });
+        command = browser;
+        args = [url];
       }
     } else if (platform === 'win32' || wsl) {
-      execSync(`cmd.exe /c start "" ${JSON.stringify(url)}`, { stdio: 'ignore' });
+      command = 'rundll32.exe';
+      args = ['url.dll,FileProtocolHandler', url];
     } else if (platform === 'darwin') {
-      execSync(`open ${JSON.stringify(url)}`, { stdio: 'ignore' });
+      command = 'open';
+      args = [url];
     } else {
-      execSync(`xdg-open ${JSON.stringify(url)}`, { stdio: 'ignore' });
+      command = 'xdg-open';
+      args = [url];
+    }
+
+    const result = spawnSync(command, args, { stdio: 'ignore', shell: false });
+    if (result.error) {
+      throw result.error;
+    }
+    if (result.status !== 0) {
+      throw new Error(`[openUrl] External browser command failed with exit code: ${result.status}`);
     }
   } catch (error) {
     logger.error('[openUrl] Failed to open URL in external browser:', error);

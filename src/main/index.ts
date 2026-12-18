@@ -17,6 +17,7 @@ import { Store } from '@/store';
 import logger, { eventTransport } from '@/logger';
 import { initManagers } from '@/managers';
 import { createLoadRetryHandler, getDefaultProjectSettings, initPath } from '@/utils';
+import { isSafeExternalUrl } from '@/utils/url-validation';
 import { WindowManager } from '@/window-manager';
 import { shutdown } from '@/shutdown';
 import { createRendererRecoveryHandler } from '@/utils/renderer-recovery';
@@ -186,6 +187,22 @@ const initWindow = async (windowMgr: WindowManager, storeInstance: Store, projec
     },
   });
 
+  // Sanitize any <webview> created by the renderer: strip custom preload scripts,
+  // enforce isolation/webSecurity, and only allow safe http(s) or about:blank URLs
+  newWindow.webContents.on('will-attach-webview', (event, webPreferences, params) => {
+    delete webPreferences.preload;
+    webPreferences.nodeIntegration = false;
+    webPreferences.nodeIntegrationInSubFrames = false;
+    webPreferences.contextIsolation = true;
+    webPreferences.sandbox = true;
+    webPreferences.webSecurity = true;
+
+    if (params.src && params.src !== 'about:blank' && !isSafeExternalUrl(params.src)) {
+      logger.warn(`Blocked attaching webview with unsafe URL scheme: ${params.src}`);
+      event.preventDefault();
+    }
+  });
+
   // Register window with window manager
   windowMgr.addWindow(newWindow);
 
@@ -200,7 +217,11 @@ const initWindow = async (windowMgr: WindowManager, storeInstance: Store, projec
   });
 
   newWindow.webContents.setWindowOpenHandler((details) => {
-    shell.openExternal(details.url);
+    if (isSafeExternalUrl(details.url)) {
+      void shell.openExternal(details.url);
+    } else {
+      logger.warn(`Blocked opening window with unsafe URL scheme: ${details.url}`);
+    }
     return { action: 'deny' };
   });
 

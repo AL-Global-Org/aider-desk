@@ -8,6 +8,7 @@
 - added `update_task` agent tool to rename tasks, change state (including custom states), archive/unarchive, pin/unpin and change autonomy mode, agent profile or model
 - added `update_task` to the default tool recovery modes so interrupted calls replay instead of being silently dropped
 - updated agent tool guardrails to require registering a default tool recovery mode for every new tool
+- hardened external URL handling by validating http/https schemes before opening links externally or in new windows, replaced shell command strings with argument arrays on Windows/WSL (no more `cmd.exe /c start`), and enforced safe `webPreferences` for embedded `<webview>` elements
 
 ## [0.96.0]
 
