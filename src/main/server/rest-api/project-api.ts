@@ -375,6 +375,11 @@ const RevertLastMergeSchema = z.object({
   taskId: z.string().min(1, 'Task id is required'),
 });
 
+const IgnoreAiderDeskDirSchema = z.object({
+  projectDir: z.string().min(1, 'Project directory is required'),
+  taskId: z.string().min(1, 'Task id is required'),
+});
+
 const AddFileToGitSchema = z.object({
   projectDir: z.string().min(1, 'Project directory is required'),
   taskId: z.string().min(1, 'Task id is required'),
@@ -1220,6 +1225,21 @@ export class ProjectApi extends BaseApi {
         const { projectDir, taskId, filePath } = parsed;
         await this.eventsHandler.addFileToGit(projectDir, taskId, filePath);
         res.status(200).json({ message: 'File added to Git' });
+      }),
+    );
+
+    // Add .aider-desk/ to .gitignore
+    router.post(
+      '/project/worktree/ignore-aider-desk',
+      this.handleRequest(async (req, res) => {
+        const parsed = this.validateRequest(IgnoreAiderDeskDirSchema, req.body, res);
+        if (!parsed) {
+          return;
+        }
+
+        const { projectDir, taskId } = parsed;
+        await this.eventsHandler.ignoreAiderDeskDir(projectDir, taskId);
+        res.status(200).json({ message: '.aider-desk/ added to .gitignore' });
       }),
     );
 

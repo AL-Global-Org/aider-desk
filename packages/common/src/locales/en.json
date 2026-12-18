@@ -1558,6 +1558,7 @@
     "expandContext": "Expand context",
     "collapseContext": "Collapse context",
     "addFileToGit": "Add file to Git",
+    "ignoreAiderDeskFolder": "Add .aider-desk/ to .gitignore",
     "fileHasConflicts": "File has merge conflicts",
     "confirmRevertTitle": "Revert file changes?",
     "confirmRevertMessage": "This will discard all changes to this file. This action cannot be undone.",

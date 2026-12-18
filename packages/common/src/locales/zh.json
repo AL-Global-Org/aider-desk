@@ -1558,6 +1558,7 @@
     "expandContext": "展开上下文",
     "collapseContext": "折叠上下文",
     "addFileToGit": "添加文件到 Git",
+    "ignoreAiderDeskFolder": "将 .aider-desk/ 添加到 .gitignore",
     "fileHasConflicts": "文件存在合并冲突",
     "confirmRevertTitle": "恢复文件更改？",
     "confirmRevertMessage": "这将丢弃此文件的所有更改。此操作无法撤销。",

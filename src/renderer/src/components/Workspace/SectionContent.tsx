@@ -25,6 +25,8 @@ type Props = {
   onFileDiffClick: (file: UpdatedFile) => void;
   onFilePreviewClick?: (filePath: string) => void;
   onAddFileToGit?: (filePath: string) => void;
+  onIgnoreAiderDeskDir?: () => void;
+  isIgnoringAiderDesk?: boolean;
   addingFilesToGit?: Set<string>;
   onRevertFile: (filePath: string) => void;
   onDropFile: (item: TreeItem) => (e: MouseEvent<HTMLButtonElement>) => void;
@@ -68,6 +70,8 @@ export const SectionContent = ({ ...props }: Props) => {
             onFileDiffClick={props.onFileDiffClick}
             onFilePreviewClick={props.onFilePreviewClick}
             onAddFileToGit={props.onAddFileToGit}
+            onIgnoreAiderDeskDir={props.onIgnoreAiderDeskDir}
+            isIgnoringAiderDesk={props.isIgnoringAiderDesk}
             addingFilesToGit={props.addingFilesToGit}
             onRevertFile={props.onRevertFile}
             onDropFile={props.onDropFile}

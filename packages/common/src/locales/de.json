@@ -1554,6 +1554,7 @@
     "expandContext": "Kontext ausklappen",
     "collapseContext": "Kontext einklappen",
     "addFileToGit": "Datei zu Git hinzufügen",
+    "ignoreAiderDeskFolder": ".aider-desk/ zu .gitignore hinzufügen",
     "fileHasConflicts": "Datei hat Merge-Konflikte",
     "confirmRevertTitle": "Dateiänderungen zurücksetzen?",
     "confirmRevertMessage": "Dadurch werden alle Änderungen an dieser Datei verworfen. Diese Aktion kann nicht rückgängig gemacht werden.",

@@ -619,6 +619,10 @@ export const setupIpcHandlers = (eventsHandler: EventsHandler, serverController:
     await eventsHandler.addFileToGit(baseDir, taskId, filePath);
   });
 
+  ipcMain.handle('ignore-aider-desk-dir', async (_, baseDir: string, taskId: string) => {
+    await eventsHandler.ignoreAiderDeskDir(baseDir, taskId);
+  });
+
   ipcMain.handle('restore-file', async (_, baseDir: string, taskId: string, filePath: string, previousPath?: string) => {
     await eventsHandler.restoreFile(baseDir, taskId, filePath, previousPath);
   });

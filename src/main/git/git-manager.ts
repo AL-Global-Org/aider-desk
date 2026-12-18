@@ -927,11 +927,11 @@ export class GitManager {
         }
       }
 
-      await this.ensureGitignoreEntry(projectPath);
+      await this.ignoreAiderDeskDir(projectPath);
     });
   }
 
-  private async ensureGitignoreEntry(projectPath: string): Promise<void> {
+  public async ignoreAiderDeskDir(projectPath: string): Promise<boolean> {
     const gitignorePath = path.join(projectPath, '.gitignore');
 
     try {
@@ -939,7 +939,7 @@ export class GitManager {
 
       if (existing === null) {
         await fs.writeFile(gitignorePath, '.aider-desk/\n', 'utf8');
-        return;
+        return true;
       }
 
       const hasEntry = existing.split('\n').some((line) => {
@@ -949,10 +949,13 @@ export class GitManager {
       if (!hasEntry) {
         const separator = existing.length > 0 && !existing.endsWith('\n') ? '\n' : '';
         await fs.appendFile(gitignorePath, `${separator}.aider-desk/\n`, 'utf8');
+        return true;
       }
     } catch (error) {
       logger.warn('Failed to add .aider-desk/ to .gitignore:', { error });
     }
+
+    return false;
   }
 
   private async ensureGitRepository(projectPath: string, action: string): Promise<boolean> {

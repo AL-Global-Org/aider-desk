@@ -168,6 +168,7 @@ export interface ApplicationAPI {
     previousPath?: string,
   ) => Promise<{ oldContent: string; newContent: string }>;
   addFileToGit: (baseDir: string, taskId: string, filePath: string) => Promise<void>;
+  ignoreAiderDeskDir: (baseDir: string, taskId: string) => Promise<void>;
   restoreFile: (baseDir: string, taskId: string, filePath: string, previousPath?: string) => Promise<void>;
   readImage: (baseDir: string, taskId: string, filePath: string) => Promise<string>;
   readFile: (baseDir: string, taskId: string, filePath: string) => Promise<string>;

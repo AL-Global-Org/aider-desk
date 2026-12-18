@@ -5383,6 +5383,17 @@ ${error.stderr}`,
     await this.sendTaskGitStatusUpdated();
   }
 
+  public async ignoreAiderDeskDir(): Promise<void> {
+    logger.info('Adding .aider-desk/ to .gitignore', {
+      baseDir: this.project.baseDir,
+      taskId: this.taskId,
+    });
+
+    await this.gitManager.ignoreAiderDeskDir(this.getTaskDir());
+    await this.sendUpdatedFilesUpdated();
+    await this.sendTaskGitStatusUpdated();
+  }
+
   public async restoreFile(filePath: string, previousPath?: string): Promise<void> {
     logger.info('Restoring file', {
       baseDir: this.project.baseDir,

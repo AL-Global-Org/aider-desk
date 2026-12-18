@@ -119,6 +119,7 @@ export const createMockApi = (overrides: Partial<ApplicationAPI> = {}): MockedOb
     getUpdatedFileDiff: vi.fn((): Promise<string> => Promise.resolve('')),
     getUpdatedFileContents: vi.fn((): Promise<{ oldContent: string; newContent: string }> => Promise.resolve({ oldContent: '', newContent: '' })),
     addFileToGit: vi.fn((): Promise<void> => Promise.resolve()),
+    ignoreAiderDeskDir: vi.fn((): Promise<void> => Promise.resolve()),
     restoreFile: vi.fn((): Promise<void> => Promise.resolve()),
     generateCommitMessage: vi.fn((): Promise<string> => Promise.resolve('')),
     commitChanges: vi.fn((): Promise<void> => Promise.resolve()),

@@ -801,6 +801,11 @@ export class EventsHandler {
     await task.addFileToGit(filePath);
   }
 
+  async ignoreAiderDeskDir(baseDir: string, taskId: string): Promise<void> {
+    const task = this.getTaskOrThrow(baseDir, taskId);
+    await task.ignoreAiderDeskDir();
+  }
+
   async restoreFile(baseDir: string, taskId: string, filePath: string, previousPath?: string): Promise<void> {
     const task = this.getTaskOrThrow(baseDir, taskId);
     await task.restoreFile(filePath, previousPath);

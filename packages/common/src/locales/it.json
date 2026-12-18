@@ -1554,6 +1554,7 @@
     "expandContext": "Espandi contesto",
     "collapseContext": "Comprimi contesto",
     "addFileToGit": "Aggiungi file a Git",
+    "ignoreAiderDeskFolder": "Aggiungi .aider-desk/ a .gitignore",
     "fileHasConflicts": "Il file ha conflitti di unione",
     "confirmRevertTitle": "Annullare le modifiche al file?",
     "confirmRevertMessage": "Questo eliminerà tutte le modifiche a questo file. Questa azione non può essere annullata.",

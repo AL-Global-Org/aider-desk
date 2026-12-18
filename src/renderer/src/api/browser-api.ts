@@ -1328,6 +1328,13 @@ export class BrowserApi implements ApplicationAPI {
     });
   }
 
+  ignoreAiderDeskDir(baseDir: string, taskId: string): Promise<void> {
+    return this.post('/project/worktree/ignore-aider-desk', {
+      projectDir: baseDir,
+      taskId,
+    });
+  }
+
   restoreFile(baseDir: string, taskId: string, filePath: string, previousPath?: string): Promise<void> {
     return this.post('/project/worktree/restore-file', {
       projectDir: baseDir,

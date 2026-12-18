@@ -1,6 +1,6 @@
 import { ContextFile, OS, TokensCost, UpdatedFile } from '@common/types';
 import { memo, MouseEvent, useCallback, useMemo } from 'react';
-import { HiChevronDown, HiChevronRight, HiPlus, HiX } from 'react-icons/hi';
+import { HiChevronDown, HiChevronRight, HiOutlineFolderRemove, HiPlus, HiX } from 'react-icons/hi';
 import { MdUndo, MdOutlinePublic } from 'react-icons/md';
 import { TbPencilOff } from 'react-icons/tb';
 import { RiAlertLine, RiRobot2Line } from 'react-icons/ri';
@@ -33,6 +33,8 @@ type Props = {
   onFileDiffClick: (file: UpdatedFile) => void;
   onFilePreviewClick?: (filePath: string) => void;
   onAddFileToGit?: (filePath: string) => void;
+  onIgnoreAiderDeskDir?: () => void;
+  isIgnoringAiderDesk?: boolean;
   addingFilesToGit?: Set<string>;
   onRevertFile: (filePath: string) => void;
   onDropFile: (item: TreeItem) => (e: MouseEvent<HTMLButtonElement>) => void;
@@ -75,6 +77,8 @@ export const TreeItemRenderer = ({
   onFileDiffClick,
   onFilePreviewClick,
   onAddFileToGit,
+  onIgnoreAiderDeskDir,
+  isIgnoringAiderDesk,
   addingFilesToGit,
   onRevertFile,
   onDropFile,
@@ -133,6 +137,7 @@ export const TreeItemRenderer = ({
   const showAddToGit = type === 'updated' && updatedFile?.isUntracked && !item.isFolder && !updatedFile.commitHash && onAddFileToGit;
   const showRevert = type === 'updated' && updatedFile && !item.isFolder && !updatedFile.commitHash && !updatedFile.isUntracked;
   const showConflictWarning = type === 'updated' && updatedFile?.hasConflicts && !item.isFolder;
+  const showIgnoreAiderDeskDir = type === 'updated' && item.isFolder && item.index === '.aider-desk' && onIgnoreAiderDeskDir;
   const isAddingToGit = updatedFile ? addingFilesToGit?.has(updatedFile.path) : false;
 
   const fileTokenInfo = fileTokensInfo?.[item.index];
@@ -192,6 +197,14 @@ export const TreeItemRenderer = ({
       }
     },
     [updatedFile, onRevertFile],
+  );
+
+  const handleIgnoreAiderDeskDirClick = useCallback(
+    (e: MouseEvent) => {
+      e.stopPropagation();
+      onIgnoreAiderDeskDir?.();
+    },
+    [onIgnoreAiderDeskDir],
   );
 
   const renderChevron = () => {
@@ -284,6 +297,17 @@ export const TreeItemRenderer = ({
               </Tooltip>
             )}
           </>
+        )}
+        {showIgnoreAiderDeskDir && (
+          <Tooltip content={t('contextFiles.ignoreAiderDeskFolder')}>
+            <button
+              onClick={handleIgnoreAiderDeskDirClick}
+              disabled={isIgnoringAiderDesk}
+              className="px-1 py-1 rounded hover:bg-bg-tertiary disabled:opacity-50"
+            >
+              <HiOutlineFolderRemove className="w-4 h-4 text-warning" />
+            </button>
+          </Tooltip>
         )}
         {showFolderCheckbox && folderRuleFiles.length > 0 && <TriStateCheckbox state={folderCheckState} onChange={handleFolderCheckboxToggle} />}
         {showRuleCheckbox && <TriStateCheckbox state={isRuleDisabled ? 'unchecked' : 'checked'} onChange={handleFileCheckboxToggle} />}

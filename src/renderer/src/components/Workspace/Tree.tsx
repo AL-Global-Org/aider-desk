@@ -23,6 +23,8 @@ type SharedRowProps = {
   onFileDiffClick: (file: UpdatedFile) => void;
   onFilePreviewClick?: (filePath: string) => void;
   onAddFileToGit?: (filePath: string) => void;
+  onIgnoreAiderDeskDir?: () => void;
+  isIgnoringAiderDesk?: boolean;
   addingFilesToGit?: Set<string>;
   onRevertFile: (filePath: string) => void;
   onDropFile: (item: TreeItem) => (e: MouseEvent<HTMLButtonElement>) => void;

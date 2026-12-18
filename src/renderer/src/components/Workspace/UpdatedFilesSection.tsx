@@ -140,6 +140,7 @@ export const UpdatedFilesSectionComponent = ({
   const [fileToRevert, setFileToRevert] = useState<string | null>(null);
   const [isRevertingFile, setIsRevertingFile] = useState(false);
   const [addingFilesToGit, setAddingFilesToGit] = useState<Set<string>>(new Set());
+  const [isIgnoringAiderDesk, setIsIgnoringAiderDesk] = useState(false);
 
   const groupMode = projectSettings?.updatedFilesGroupMode ?? UpdatedFilesGroupMode.Flat;
   const isGrouped = groupMode === UpdatedFilesGroupMode.Grouped;
@@ -293,6 +294,19 @@ export const UpdatedFilesSectionComponent = ({
       console.error('Failed to update group mode:', error);
     }
   }, [saveProjectSettings, isGrouped, fetchUpdatedFiles]);
+
+  const handleIgnoreAiderDeskDir = useCallback(async () => {
+    setIsIgnoringAiderDesk(true);
+    try {
+      await api.ignoreAiderDeskDir(baseDir, taskId);
+      await fetchUpdatedFiles(true);
+    } catch (error) {
+      // eslint-disable-next-line no-console
+      console.error('Failed to add .aider-desk/ to .gitignore:', error);
+    } finally {
+      setIsIgnoringAiderDesk(false);
+    }
+  }, [api, baseDir, taskId, fetchUpdatedFiles]);
 
   const handleFileDiffClick = useCallback((file: UpdatedFile) => {
     setDiffModalSelectedFile(file);
@@ -490,6 +504,8 @@ export const UpdatedFilesSectionComponent = ({
                               os={os}
                               onFileDiffClick={handleFileDiffClick}
                               onAddFileToGit={isUncommitted ? handleAddFileToGit : undefined}
+                              onIgnoreAiderDeskDir={isUncommitted ? handleIgnoreAiderDeskDir : undefined}
+                              isIgnoringAiderDesk={isIgnoringAiderDesk}
                               addingFilesToGit={addingFilesToGit}
                               onRevertFile={isUncommitted ? handleRevertFile : noopRevertFile}
                               onDropFile={dropFile}
@@ -512,6 +528,8 @@ export const UpdatedFilesSectionComponent = ({
                         os={os}
                         onFileDiffClick={handleFileDiffClick}
                         onAddFileToGit={handleAddFileToGit}
+                        onIgnoreAiderDeskDir={handleIgnoreAiderDeskDir}
+                        isIgnoringAiderDesk={isIgnoringAiderDesk}
                         addingFilesToGit={addingFilesToGit}
                         onRevertFile={handleRevertFile}
                         onDropFile={dropFile}

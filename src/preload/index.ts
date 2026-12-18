@@ -113,6 +113,7 @@ const api: ApplicationAPI = {
   getUpdatedFileContents: (baseDir, taskId, filePath, commitHash, previousPath) =>
     ipcRenderer.invoke('get-updated-file-contents', baseDir, taskId, filePath, commitHash, previousPath),
   addFileToGit: (baseDir, taskId, filePath) => ipcRenderer.invoke('add-file-to-git', baseDir, taskId, filePath),
+  ignoreAiderDeskDir: (baseDir, taskId) => ipcRenderer.invoke('ignore-aider-desk-dir', baseDir, taskId),
   restoreFile: (baseDir, taskId, filePath, previousPath) => ipcRenderer.invoke('restore-file', baseDir, taskId, filePath, previousPath),
   readImage: (baseDir, taskId, filePath) => ipcRenderer.invoke('read-image', baseDir, taskId, filePath),
   readFile: (baseDir, taskId, filePath) => ipcRenderer.invoke('read-file', baseDir, taskId, filePath),
