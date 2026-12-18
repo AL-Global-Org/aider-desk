@@ -9,6 +9,7 @@ import { CodeShowcaseSection } from '../components/CodeShowcaseSection';
 import { ComparisonSection } from '../components/ComparisonSection';
 import { ProvidersSection } from '../components/ProvidersSection';
 import { DownloadSection } from '../components/DownloadSection';
+import { EarlyAccessSection } from '../components/EarlyAccessSection';
 import { FaqSection } from '../components/FaqSection';
 import { CtaSection } from '../components/CtaSection';
 import styles from './index.module.css';
@@ -61,6 +62,9 @@ const Home = () => {
 
         <div className={styles.sectionDivider} />
         <DownloadSection />
+
+        <div className={styles.sectionDivider} />
+        <EarlyAccessSection />
 
         <div className={styles.sectionDivider} />
         <FaqSection />

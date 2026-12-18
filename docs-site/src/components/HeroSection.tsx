@@ -97,6 +97,8 @@ export const HeroSection = ({ className }: Props) => {
             src={useBaseUrl('/img/screenshot.png')}
             alt="AiderDesk Native Desktop Workspace"
             className={styles.heroImage}
+            width={1919}
+            height={1028}
             loading="eager"
           />
         </div>

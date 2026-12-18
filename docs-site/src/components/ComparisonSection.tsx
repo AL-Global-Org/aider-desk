@@ -54,7 +54,7 @@ const ROWS: ComparisonRow[] = [
   },
   {
     feature: 'Pricing & Token Markup',
-    aiderDesk: '100% Free & Open Source with 0% token markup. Direct provider billing or free local models',
+    aiderDesk: 'AiderDesk Desktop is free and open source forever. Pay your provider directly with zero markup or run local models',
     ideAssistants: '$10 to $40+/month seat subscriptions (Cursor, Copilot) with proprietary usage quotas and markups',
     terminalAgents: 'Free/open-source CLI tools, but require API usage (Claude Code requires Anthropic API billing)',
   },

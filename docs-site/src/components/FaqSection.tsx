@@ -20,9 +20,19 @@ const FAQS: FaqItem[] = [
       'Each task executes in its own dedicated Git worktree directory on a separate branch. The agent can build, refactor, and run test suites without touching your active editor, working tree, or uncommitted files. You review changes and merge with one click.',
   },
   {
-    question: 'Do I need a paid subscription or account?',
+    question: 'Will AiderDesk Desktop stay free?',
     answer:
-      'No. AiderDesk is 100% free and open source. There are zero subscription tiers or token markups. You connect your own API keys (Anthropic, OpenAI, Gemini, etc.) directly or use local models via Ollama for free.',
+      'Yes. AiderDesk Desktop will remain free forever for individual developers and open source under Apache 2.0. Bring your own API keys (BYOK) and pay your provider directly with zero markup from AiderDesk, or run local models.',
+  },
+  {
+    question: 'Do I need Teams or Cloud to use AiderDesk?',
+    answer:
+      'No. Desktop stays local-first. Your tasks, memories, and agent profiles work locally without a subscription. Teams and Cloud are optional services we’re exploring for team management and cross-device sync. Join either waitlist to help us decide what to build first.',
+  },
+  {
+    question: 'Could AiderDesk read what I sync with Cloud?',
+    answer:
+      'The plan is zero-knowledge, end-to-end encryption. Your device would encrypt tasks, memories, agent profiles, and settings before upload. Only your authorized devices would hold the keys to decrypt them. AiderDesk servers would store encrypted content, not readable code. This applies to Cloud sync, not to requests you send to a model provider.',
   },
   {
     question: 'Can I run AiderDesk completely offline?',

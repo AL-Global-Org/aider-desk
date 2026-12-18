@@ -113,6 +113,11 @@ const config: Config = {
       },
       items: [
         {
+          href: '/#early-access',
+          label: 'Teams & Cloud',
+          position: 'right',
+        },
+        {
           to: '/docs',
           label: 'Docs',
           position: 'right',
