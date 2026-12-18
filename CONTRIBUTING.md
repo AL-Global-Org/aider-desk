@@ -97,7 +97,7 @@ E2E tests are located in `e2e/tests/`. The test server uses:
 
 1. **Fork** the repository and create a branch from `main`.
 2. Make your changes with clear, descriptive commits.
-3. Ensure all checks pass locally — the pre-commit hook runs `lint-staged`, `typecheck`, and `test` automatically.
+3. Ensure all checks pass locally — the pre-commit hook runs `lint-staged` and `typecheck` automatically. Run `npm run validate` (including tests) before opening the PR.
 4. Open a **Pull Request** against `main`.
 
 CI will run the same checks on your PR: lint, typecheck, and tests. All must pass before merge.
