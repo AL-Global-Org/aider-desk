@@ -140,6 +140,12 @@
   }
 }
 
+@media (min-width: 997px) and (max-width: 1220px) {
+  .navbar__inner [class*='navbarSearchContainer'] {
+    left: 36%;
+  }
+}
+
 /* Reduce header font sizes for docs content */
 article h1,
 .theme-doc-markdown h1,

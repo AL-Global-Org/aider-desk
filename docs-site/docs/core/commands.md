@@ -112,6 +112,6 @@ Follow the Conventional Commits specification: `<type>: <description>`
 Only answer with the commit message, nothing else.
 ```
 
-**Squash unpushed commits** (`.aider-desk/commands/squash.md`) — uses `includeContext: false` so history doesn't pollute the prompt, and `autoApprove: true` so git commands run without confirmation. See more community examples in the [Extensions Gallery](../extensions/extensions-gallery.md).
+**Squash unpushed commits** (`.aider-desk/commands/squash.md`) — uses `includeContext: false` so history doesn't pollute the prompt, and `autoApprove: true` so git commands run without confirmation. See more community examples in the [Extension Marketplace](/extensions).
 
 Subfolders organize related commands: `.aider-desk/commands/review/uncommitted.md` becomes `/review/uncommitted`.

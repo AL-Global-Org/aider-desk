@@ -66,7 +66,7 @@ The agent scaffolds the extension files, implements the tools, commands, or even
 
 ## Getting Started
 
-1. [Browse the Extension Gallery](./extensions-gallery.md) - See what's possible: production-ready extensions and examples
+1. [Browse the Extension Marketplace](/extensions) - See what's possible: production-ready extensions and examples
 2. [Installation Guide](./installation.md) - Install extensions via CLI or manually
 3. Create your own — just ask your agent, or follow the [Creating Extensions](./creating-extensions.md) guide
 4. [API Reference](./api-reference.md) - Complete API documentation

@@ -1,9 +1,9 @@
 {
-  // This file is not used in compilation. It is here just for a nice editor experience.
   "extends": "@docusaurus/tsconfig",
   "compilerOptions": {
     "baseUrl": ".",
+    "paths": { "@site/*": ["./*"], "typescript": ["./node_modules/typescript"] },
     "typeRoots": ["./node_modules/@types", "./node_modules/@docusaurus/module-type-aliases"]
   },
-  "include": ["src/**/*", "./node_modules/@docusaurus/module-type-aliases/**/*.d.ts"]
+  "include": ["src/**/*", "plugins/**/*", "docusaurus.config.ts", "./node_modules/@docusaurus/module-type-aliases/**/*.d.ts"]
 }

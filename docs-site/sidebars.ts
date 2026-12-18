@@ -78,7 +78,6 @@ const sidebars: SidebarsConfig = {
       collapsed: false,
       items: [
         "extensions/index",
-        "extensions/extensions-gallery",
         "extensions/installation",
         {
           type: "category",

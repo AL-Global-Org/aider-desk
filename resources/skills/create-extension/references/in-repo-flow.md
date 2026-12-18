@@ -16,7 +16,7 @@ Only when:
 3. **Implement Extension interface methods**
 4. **Export metadata and default class**
 5. **Update `packages/extensions/extensions.json`** — register the extension
-6. **Update `docs-site/docs/extensions/extensions-gallery.md`** — document it
+6. **Check the generated marketplace listing**
 7. **Verify with type checking and code-checker**
 
 ## Directory Structure
@@ -77,7 +77,7 @@ Add an entry to `packages/extensions/extensions.json`:
   "id": "my-extension",
   "name": "My Extension",
   "description": "Description of what it does",
-  "file": "extensions/my-extension.ts",
+  "file": "my-extension.ts",
   "type": "single",
   "capabilities": ["onLoad", "onAgentStarted"]
 }
@@ -89,7 +89,7 @@ Add an entry to `packages/extensions/extensions.json`:
   "id": "my-extension",
   "name": "My Extension",
   "description": "Description",
-  "folder": "extensions/my-extension",
+  "folder": "my-extension",
   "type": "folder",
   "hasDependencies": true,
   "capabilities": ["onLoad", "getCommands", "onAgentStarted"]
@@ -98,15 +98,9 @@ Add an entry to `packages/extensions/extensions.json`:
 
 **Important:** Always set `hasDependencies: true` for folder extensions, even if they don't have dependencies yet.
 
-### Step 5: Document in extensions-gallery.md
+### Step 5: Check marketplace metadata
 
-Add an entry to the table in `docs-site/docs/extensions/extensions-gallery.md`:
-
-| Extension | Description | Capabilities | Type |
-|-----------|-------------|-------------|------|
-| My Extension | What it does | events, commands | folder |
-
-Include extension name, description, capabilities, and type.
+The [marketplace](https://aiderdesk.dev/extensions) reads static metadata from the entry file and renders the optional folder README. Check that the name, version, description, capabilities, and supported platforms are accurate. There is no separate gallery table to edit.
 
 ### Step 6: Install dependencies (folder extensions only)
 
@@ -128,6 +122,5 @@ npm install
 ## What NOT to do (In-Repo)
 
 - Do NOT use `@/` imports in extension files — use relative imports or `@aiderdesk/extensions` package imports only
-- Do NOT forget to update `extensions.json` — the extension won't load without registration
-- Do NOT forget to update `extensions-gallery.md` — users won't know about the extension
+- Do NOT forget to update `extensions.json` — the CLI and install counts use this registry
 - Do NOT place files outside `packages/extensions/extensions/` unless there's a specific reason (e.g., shared utilities should go in `packages/extensions/src/`)

@@ -12,6 +12,7 @@
 - changed Ctrl+Tab cycling from projects to tasks with browser-like behavior: the first press switches to the previous task and holding Ctrl keeps stepping through tasks until released (projects still switch with Alt/Cmd+1–9, tasks with Ctrl+1–9)
 - added an ignore action on the `.aider-desk` folder in Updated Files that adds `.aider-desk/` to `.gitignore` and refreshes the file list
 - hardened preload bridge exposure so privileged `window.api`/`window.electron` APIs are only exposed to the trusted application renderer: external pages, other local servers, unrelated file paths and subframes loaded in an application window no longer receive the bridge (fail-closed even if navigation restrictions are bypassed)
+- added extension marketplace at /extensions with automatic discovery of official and community extensions, search, filters, install counts, READMEs and per-extension detail pages, and replaced the manual extensions gallery
 
 ## [0.96.0]
 

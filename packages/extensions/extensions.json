@@ -15,6 +15,22 @@
       "installCount": 13
     },
     {
+      "id": "agent-browser",
+      "name": "Agent Browser",
+      "description": "Browser automation for agents via the agent-browser CLI: navigate, snapshot pages as accessibility trees with element refs, click, fill, screenshot, and run any CLI command. Uses a globally installed agent-browser when available, otherwise the CLI bundled with this extension, and ships version-fresh agent-browser skills.",
+      "folder": "agent-browser",
+      "type": "folder",
+      "hasDependencies": true,
+      "capabilities": [
+        "tools",
+        "skills",
+        "multimodal",
+        "ui"
+      ],
+      "iconUrl": "https://raw.githubusercontent.com/magiksoft/aider-desk/refs/heads/main/packages/extensions/extensions/agent-browser/icon.png",
+      "installCount": 0
+    },
+    {
       "id": "custom-task-statuses",
       "name": "Custom Task Statuses",
       "description": "Manage custom task states, colors, and ordering alongside read-only built-in states",

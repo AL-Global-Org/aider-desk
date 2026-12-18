@@ -28,7 +28,7 @@ Steer it with [Agent Mode](agent-mode/agent-mode.md) and its [Agent Profiles](ag
 
 Adapt AiderDesk to *your* workflow — not the other way around. Register custom tools, commands, modes, agent profiles, UI panels, and lifecycle hooks.
 
-Start with [Extensions](extensions/index.md), the [Extension Gallery](extensions/extensions-gallery.md), or just [ask your agent](extensions/creating-extensions.md) to build one for you.
+Start with [Extensions](extensions/index.md), the [Extension Marketplace](/extensions), or just [ask your agent](extensions/creating-extensions.md) to build one for you.
 
 ## Core Concepts
 
@@ -42,7 +42,7 @@ Start with [Extensions](extensions/index.md), the [Extension Gallery](extensions
 
 AiderDesk is built around one idea: it should adapt to any workflow, not the other way around. [Extensions](extensions/index.md) are the most powerful way to do that — they can register new agent tools and slash commands, define custom chat modes and agent profiles, render UI panels throughout the interface, and hook into every stage of the task lifecycle (prompt submission, tool calls, file changes, responses) to observe, transform, or block behavior.
 
-You don't have to write them yourself: AiderDesk ships with a built-in **Extension Creator skill**, so you can simply ask your agent — *"create an extension that posts task summaries to Slack"* — and get a working scaffold to iterate on. Community extensions are available in the [Extension Gallery](extensions/extensions-gallery.md).
+You don't have to write them yourself: AiderDesk ships with a built-in **Extension Creator skill**, so you can simply ask your agent — *"create an extension that posts task summaries to Slack"* — and get a working scaffold to iterate on. Browse official and community extensions in the [Extension Marketplace](/extensions).
 
 ## Highlights
 
@@ -57,4 +57,4 @@ You don't have to write them yourself: AiderDesk ships with a built-in **Extensi
 1. [Install AiderDesk](getting-started/installation.md)
 2. Follow the [Quick Start](getting-started/quick-start.md)
 3. Learn how [Agent Mode](agent-mode/agent-mode.md) works under the hood
-4. Make it yours: browse the [Extension Gallery](extensions/extensions-gallery.md) or build your own [Extensions](extensions/index.md)
+4. Make it yours: browse the [Extension Marketplace](/extensions) or build your own [Extensions](extensions/index.md)

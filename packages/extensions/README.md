@@ -24,7 +24,7 @@ npx @aiderdesk/extensions install https://raw.githubusercontent.com/username/my-
 
 By default, extensions are installed to the current project (`.aider-desk/extensions/`). Use `--global` to install them for all projects (`~/.aider-desk/extensions/`).
 
-Browse the full list of available extensions in the [Extensions Gallery](https://aiderdesk.dev/docs/extensions/extensions-gallery).
+Browse the full list of available extensions in the [Extension Marketplace](https://aiderdesk.dev/extensions).
 
 ### Hot Reload
 
@@ -74,4 +74,4 @@ For comprehensive documentation on creating and using extensions, see the [Exten
 - [Installation Guide](https://aiderdesk.dev/docs/extensions/installation) - Install extensions globally or per-project
 - [API Reference](https://aiderdesk.dev/docs/extensions/api-reference) - Complete API documentation
 - [Events Reference](https://aiderdesk.dev/docs/extensions/events) - All available events
-- [Extensions Gallery](https://aiderdesk.dev/docs/extensions/extensions-gallery) - Browse all available extensions
+- [Extension Marketplace](https://aiderdesk.dev/extensions) - Browse all available extensions

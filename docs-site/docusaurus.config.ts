@@ -1,3 +1,4 @@
+import { extensionsPlugin } from './plugins/extensions';
 import { themes as prismThemes } from 'prism-react-renderer';
 
 import type { Config } from '@docusaurus/types';
@@ -83,6 +84,11 @@ const config: Config = {
     ],
   ],
 
+  plugins: [
+    extensionsPlugin,
+    ['@docusaurus/plugin-client-redirects', { redirects: [{ from: '/docs/extensions/extensions-gallery', to: '/extensions' }] }],
+  ],
+
   themes: [
     '@docusaurus/theme-mermaid',
     [
@@ -112,6 +118,11 @@ const config: Config = {
         href: '/',
       },
       items: [
+        {
+          to: '/extensions',
+          label: 'Extensions',
+          position: 'right',
+        },
         {
           href: '/#early-access',
           label: 'Teams & Cloud',

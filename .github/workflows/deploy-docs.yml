@@ -4,15 +4,23 @@ on:
   push:
     paths:
       - 'docs-site/**'
+      - 'packages/extensions/extensions/**'
+      - 'packages/common/src/extension-repositories.ts'
+      - 'src/main/extensions/static-metadata.ts'
+      - '.github/workflows/deploy-docs.yml'
   pull_request:
     paths:
       - 'docs-site/**'
+      - 'packages/extensions/extensions/**'
+      - 'packages/common/src/extension-repositories.ts'
+      - 'src/main/extensions/static-metadata.ts'
+      - '.github/workflows/deploy-docs.yml'
+  schedule:
+    - cron: '0 4 * * *'
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 # Allow only one concurrent deployment, skipping runs queued between the run in-progress and latest queued.
 # However, do NOT cancel in-progress runs as we want to allow these production deployments to complete.
@@ -30,6 +38,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
@@ -38,6 +49,14 @@ jobs:
           cache-dependency-path: docs-site/package-lock.json
       - name: Install dependencies
         run: npm ci
+      - name: Check docs and marketplace
+        run: npm run typecheck && npm test
+      - name: Restore community catalog for offline fallback
+        uses: actions/cache@v4
+        with:
+          path: docs-site/.extension-cache
+          key: extension-catalog-v1-${{ github.run_id }}
+          restore-keys: extension-catalog-v1-
       - name: Build
         run: npm run build
       - name: Upload artifact
@@ -47,12 +66,15 @@ jobs:
 
   # Deployment job
   deploy:
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     steps:
       - name: Deploy to GitHub Pages
         id: deployment

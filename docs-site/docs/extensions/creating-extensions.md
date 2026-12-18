@@ -269,7 +269,12 @@ UI components can be placed in various locations throughout the interface (see t
 | `header-right` | Header bar | Right side of the main header |
 | `welcome-page` | Welcome screen | Full welcome page (when no task is open) |
 
-To see all available placements in action, check out the **ui-placement-demo** extension included with AiderDesk.
+Install [UI Placement Demo](/extensions/official/ui-placement-demo) to see a labeled chip at every available placement. Choose the placement that fits your component, then check the source of a working example:
+
+- [TPS Counter](/extensions/official/tps-counter) refreshes a status display as responses stream in.
+- [Multi-Model Run](/extensions/official/multi-model-run) combines data loading, user actions, and state updates.
+
+Browse the [Extension Marketplace](/extensions) for more examples. Each listing links to its source. To use one as a template, copy its file or folder to your extensions directory, change the class name and static metadata, and save to test with hot reload.
 
 <img src="./images/ui-placements-demo.png" alt="UI Placement Demo Extension" width="800" />
 

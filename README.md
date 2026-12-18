@@ -71,7 +71,7 @@ AiderDesk extensions go far beyond simple prompt tweaks. You can:
 - **Provide Custom Tools:** Write TypeScript functions (e.g., triggering an internal CI/CD pipeline) and expose them directly to the AI as callable tools.
 - **Inject React Components:** Build custom UI widgets, sidebar panels, or inline live-preview renderers directly into the chat interface.
 
-Browse [extension gallery](https://aiderdesk.dev/docs/extensions/extensions-gallery) or install via CLI:
+Browse the [Extension Marketplace](https://aiderdesk.dev/extensions) or install via CLI:
 
 ```bash
 npx @aiderdesk/extensions install
