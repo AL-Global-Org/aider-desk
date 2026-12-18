@@ -33,7 +33,7 @@ const AIDERDESK_NOTE = [
   '',
   '- Prefer the dedicated tools when they match the task: `agent_browser_open`, `agent_browser_snapshot`, `agent_browser_click`, `agent_browser_fill`, `agent_browser_screenshot`.',
   '- For any other CLI command, call `agent_browser_execute`, for example `{ "args": ["get", "text", "#price"] }` or `{ "args": ["skills", "get", "core", "--ref", "commands"] }`.',
-  '- The extension already runs every command in a per-project session (`--session`). Do not add `--session` yourself unless explicitly asked.',
+  '- The extension already runs every command in a session scoped to the current project and task (`--session`). Do not add `--session` yourself unless explicitly asked; pass `session` on the tools instead.',
   '- If a command reports that the browser is not installed, call `agent_browser_execute` with `["install"]` once (downloads Chrome for Testing, may take several minutes), then retry.',
   '- Take a new snapshot after navigating or after the DOM changes before using element refs again.',
   '',

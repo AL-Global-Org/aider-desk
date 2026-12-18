@@ -9,6 +9,8 @@ import { fileURLToPath } from 'node:url';
 import type { Extension, ExtensionContext, SkillDefinition, ToolDefinition, ToolResult, UIComponentDefinition } from '../../extensions.d.ts';
 import { z } from 'zod';
 
+import { buildSessionArgs as buildSessionArgsForCommands, getDefaultSessionName } from './session';
+
 const __moduleDir = dirname(fileURLToPath(import.meta.url));
 const SKILLS_DIR = join(__moduleDir, 'skills');
 const SKILLS_REFRESH_SCRIPT = join(__moduleDir, 'scripts', 'fetch-skills.js');
@@ -218,16 +220,12 @@ const getSessionName = (context: ExtensionContext, explicit?: string): string =>
   if (explicit?.trim()) {
     return explicit.trim();
   }
-  const projectName = context.getProjectDir().split(/[\\/]/).filter(Boolean).pop() ?? '';
-  return projectName.replace(/[^A-Za-z0-9_-]/g, '-') || 'aiderdesk';
+  const task = context.getTaskContext();
+  return getDefaultSessionName(context.getProjectDir(), task ? { id: task.data.id } : null);
 };
 
-const buildSessionArgs = (context: ExtensionContext, args: string[], explicitSession?: string): string[] => {
-  if (SESSION_LEAVE_OUT_COMMANDS.has(args[0] ?? '')) {
-    return [...args];
-  }
-  return ['--session', getSessionName(context, explicitSession), ...args];
-};
+const buildSessionArgs = (context: ExtensionContext, args: string[], explicitSession?: string): string[] =>
+  buildSessionArgsForCommands(args, getSessionName(context, explicitSession), SESSION_LEAVE_OUT_COMMANDS);
 
 const readSessionInput = (input: Record<string, unknown>): string | undefined =>
   typeof input.session === 'string' && input.session.trim() ? input.session.trim() : undefined;
@@ -275,7 +273,9 @@ const defineTool = <TSchema extends ToolSchema>(
 const sessionSchema = z
   .string()
   .optional()
-  .describe('Optional agent-browser session name for an isolated separate browser. By default one session per AiderDesk project is used.');
+  .describe(
+    'Optional agent-browser session name for an isolated separate browser. By default one session scoped to the current AiderDesk project and task is used, so different tasks never share a browser.',
+  );
 
 const executeSchema = z.object({
   args: z
@@ -387,7 +387,7 @@ const getSkillSourceDirs = (): string[] => {
 
 const metadata = {
   name: 'Agent Browser',
-  version: '1.0.1',
+  version: '1.1.0',
   description:
     'Browser automation for agents via the agent-browser CLI: navigate, snapshot pages as accessibility trees with element refs, click, fill, screenshot, and run any CLI command. Uses a globally installed agent-browser when available, otherwise the CLI bundled with this extension, and ships version-fresh agent-browser skills.',
   author: 'wladimiiir',
