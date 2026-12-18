@@ -51,7 +51,7 @@
       "capabilities": [
         "providers"
       ],
-      "installCount": 36
+      "installCount": 37
     },
     {
       "id": "jev",
@@ -147,7 +147,7 @@
       "capabilities": [
         "modes"
       ],
-      "installCount": 212
+      "installCount": 213
     },
     {
       "id": "protected-paths",
@@ -205,7 +205,7 @@
       "capabilities": [
         "context"
       ],
-      "installCount": 114
+      "installCount": 115
     },
     {
       "id": "learn",
@@ -218,7 +218,7 @@
         "commands",
         "tools"
       ],
-      "installCount": 152
+      "installCount": 153
     },
     {
       "id": "legacy-system-prompt",
@@ -324,7 +324,7 @@
         "context",
         "commands"
       ],
-      "installCount": 122
+      "installCount": 123
     },
     {
       "id": "context-autocompletion-words",
@@ -349,7 +349,7 @@
         "tools",
         "code-intelligence"
       ],
-      "installCount": 135
+      "installCount": 137
     },
     {
       "id": "plannotator",
@@ -484,7 +484,7 @@
       "capabilities": [
         "metrics"
       ],
-      "installCount": 196
+      "installCount": 197
     },
     {
       "id": "verifier",
@@ -599,7 +599,7 @@
         "tools",
         "search"
       ],
-      "installCount": 152
+      "installCount": 153
     },
     {
       "id": "kanban",
@@ -686,7 +686,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 252
+      "installCount": 254
     },
     {
       "id": "task-scheduler",
@@ -712,7 +712,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 240
+      "installCount": 241
     },
     {
       "id": "dbx",
