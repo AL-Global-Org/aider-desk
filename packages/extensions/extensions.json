@@ -51,7 +51,7 @@
       "capabilities": [
         "providers"
       ],
-      "installCount": 37
+      "installCount": 38
     },
     {
       "id": "jev",
@@ -125,7 +125,7 @@
         "tools",
         "ui"
       ],
-      "installCount": 80
+      "installCount": 81
     },
     {
       "id": "theme",
@@ -147,7 +147,7 @@
       "capabilities": [
         "modes"
       ],
-      "installCount": 213
+      "installCount": 216
     },
     {
       "id": "protected-paths",
@@ -205,7 +205,7 @@
       "capabilities": [
         "context"
       ],
-      "installCount": 115
+      "installCount": 118
     },
     {
       "id": "learn",
@@ -218,7 +218,7 @@
         "commands",
         "tools"
       ],
-      "installCount": 153
+      "installCount": 156
     },
     {
       "id": "legacy-system-prompt",
@@ -472,7 +472,7 @@
         "linux",
         "macos"
       ],
-      "installCount": 29
+      "installCount": 30
     },
     {
       "id": "tps-counter",
@@ -497,7 +497,7 @@
         "workflows",
         "ui"
       ],
-      "installCount": 95
+      "installCount": 96
     },
     {
       "id": "bmad",
@@ -599,7 +599,7 @@
         "tools",
         "search"
       ],
-      "installCount": 153
+      "installCount": 154
     },
     {
       "id": "kanban",
@@ -636,7 +636,7 @@
         "agents",
         "example"
       ],
-      "installCount": 95
+      "installCount": 97
     },
     {
       "id": "wigolo",
@@ -662,7 +662,7 @@
         "security",
         "commands"
       ],
-      "installCount": 77
+      "installCount": 78
     },
     {
       "id": "git-log",
@@ -686,7 +686,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 254
+      "installCount": 256
     },
     {
       "id": "task-scheduler",
@@ -712,7 +712,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 241
+      "installCount": 243
     },
     {
       "id": "dbx",
