@@ -12,8 +12,6 @@ export const GLOBAL_PALETTE_SCOPE = 'global';
 const buildShortcuts = (hotkeys: ReturnType<typeof useConfiguredHotkeys>): Record<string, string> => ({
   'project.close': hotkeys.PROJECT_HOTKEYS.CLOSE_PROJECT,
   'project.new': hotkeys.PROJECT_HOTKEYS.NEW_PROJECT,
-  'project.cycleNext': hotkeys.PROJECT_HOTKEYS.CYCLE_NEXT_PROJECT,
-  'project.cyclePrev': hotkeys.PROJECT_HOTKEYS.CYCLE_PREV_PROJECT,
   'view.settings': hotkeys.PROJECT_HOTKEYS.SETTINGS,
   'view.usageDashboard': hotkeys.PROJECT_HOTKEYS.USAGE_DASHBOARD,
   'view.modelLibrary': hotkeys.PROJECT_HOTKEYS.MODEL_LIBRARY,
@@ -21,6 +19,8 @@ const buildShortcuts = (hotkeys: ReturnType<typeof useConfiguredHotkeys>): Recor
   'view.messageStyle.toggle': hotkeys.TASK_HOTKEYS.TOGGLE_MESSAGE_STYLE,
   'task.new': hotkeys.TASK_HOTKEYS.NEW_TASK,
   'task.focusPrompt': hotkeys.TASK_HOTKEYS.FOCUS_PROMPT,
+  'task.cycleNext': hotkeys.TASK_HOTKEYS.CYCLE_NEXT_TASK,
+  'task.cyclePrev': hotkeys.TASK_HOTKEYS.CYCLE_PREV_TASK,
   'editor.open': hotkeys.PROJECT_HOTKEYS.OPEN_EDITOR,
   'git.pull': hotkeys.GIT_HOTKEYS.PULL,
   'git.push': hotkeys.GIT_HOTKEYS.PUSH,

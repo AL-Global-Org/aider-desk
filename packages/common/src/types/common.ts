@@ -759,8 +759,6 @@ export interface HotkeyConfig {
     usageDashboard: string;
     modelLibrary: string;
     settings: string;
-    cycleNextProject: string;
-    cyclePrevProject: string;
     openEditor: string;
     switchProject1: string;
     switchProject2: string;
@@ -782,6 +780,8 @@ export interface HotkeyConfig {
     switchTask7: string;
     switchTask8: string;
     switchTask9: string;
+    cycleNextTask: string;
+    cyclePrevTask: string;
     focusPrompt: string;
     newTask: string;
     closeTask: string;

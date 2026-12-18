@@ -18,8 +18,6 @@ export const UI_ACTIONS = [
   // Project
   { id: 'project.close', labelKey: 'settings.hotkeys.closeProject' },
   { id: 'project.new', labelKey: 'settings.hotkeys.newProject' },
-  { id: 'project.cycleNext', labelKey: 'settings.hotkeys.cycleNextProject' },
-  { id: 'project.cyclePrev', labelKey: 'settings.hotkeys.cyclePrevProject' },
 
   // View
   { id: 'view.settings', labelKey: 'settings.hotkeys.settings' },
@@ -55,6 +53,8 @@ export const UI_ACTIONS = [
   { id: 'task.restartConnector', labelKey: 'uiActions.restartConnector' },
   { id: 'task.togglePin', labelKey: 'uiActions.togglePin' },
   { id: 'task.moveToTop', labelKey: 'uiActions.moveToTop' },
+  { id: 'task.cycleNext', labelKey: 'settings.hotkeys.cycleNextTask' },
+  { id: 'task.cyclePrev', labelKey: 'settings.hotkeys.cyclePrevTask' },
 
   // Task: selectors
   { id: 'task.modelSelector', labelKey: 'uiActions.openModelSelector' },

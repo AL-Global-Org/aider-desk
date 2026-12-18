@@ -32,7 +32,7 @@ Each open project runs its own isolated environment:
 All open projects are displayed as tabs at the top of the window:
 
 - **Click a tab** to switch to that project
-- Use **`Ctrl + Tab`** to cycle through open projects
+- Use **`Alt + 1–9`** to switch to a specific open project (macOS: `Cmd + 1–9`)
 
 ![Project tab bar with multiple open projects](../images/gs-project-tabs-switching.png)
 
