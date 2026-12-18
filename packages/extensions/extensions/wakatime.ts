@@ -23,7 +23,7 @@ const HEARTBEAT_THROTTLE_MS = 60000; // 1 minute
 export default class WakaTimeExtension implements Extension {
   static metadata = {
     name: 'WakaTime',
-    version: '1.0.0',
+    version: '1.1.0',
     description: 'Tracks coding activity by sending heartbeats to WakaTime',
     author: 'wladimiiir',
     iconUrl: 'https://raw.githubusercontent.com/magiksoft/aider-desk/refs/heads/main/packages/extensions/extensions/wakatime.png',
