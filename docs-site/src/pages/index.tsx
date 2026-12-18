@@ -6,7 +6,6 @@ import { ShowcaseTabs } from '../components/ShowcaseTabs';
 import { ShiftSection } from '../components/ShiftSection';
 import { PrimitivesSection } from '../components/PrimitivesSection';
 import { CodeShowcaseSection } from '../components/CodeShowcaseSection';
-import { ComparisonSection } from '../components/ComparisonSection';
 import { ProvidersSection } from '../components/ProvidersSection';
 import { DownloadSection } from '../components/DownloadSection';
 import { EarlyAccessSection } from '../components/EarlyAccessSection';
@@ -53,9 +52,6 @@ const Home = () => {
 
         <div className={styles.sectionDivider} />
         <CodeShowcaseSection />
-
-        <div className={styles.sectionDivider} />
-        <ComparisonSection />
 
         <div className={styles.sectionDivider} />
         <ProvidersSection />
