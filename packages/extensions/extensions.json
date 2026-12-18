@@ -163,7 +163,7 @@
       "capabilities": [
         "modes"
       ],
-      "installCount": 220
+      "installCount": 221
     },
     {
       "id": "protected-paths",
@@ -186,7 +186,7 @@
       "capabilities": [
         "security"
       ],
-      "installCount": 59
+      "installCount": 60
     },
     {
       "id": "ultrathink",
@@ -458,7 +458,7 @@
         "linux",
         "macos"
       ],
-      "installCount": 73
+      "installCount": 74
     },
     {
       "id": "searxng-search",
@@ -500,7 +500,7 @@
       "capabilities": [
         "metrics"
       ],
-      "installCount": 198
+      "installCount": 199
     },
     {
       "id": "verifier",
@@ -513,7 +513,7 @@
         "workflows",
         "ui"
       ],
-      "installCount": 96
+      "installCount": 97
     },
     {
       "id": "bmad",
@@ -602,7 +602,7 @@
         "events",
         "ui"
       ],
-      "installCount": 69
+      "installCount": 70
     },
     {
       "id": "codegraph",
@@ -753,7 +753,7 @@
         "ui",
         "commands"
       ],
-      "installCount": 46
+      "installCount": 47
     },
     {
       "id": "scratches",
