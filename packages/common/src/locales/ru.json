@@ -1558,6 +1558,7 @@
     "expandContext": "Развернуть контекст",
     "collapseContext": "Свернуть контекст",
     "addFileToGit": "Добавить файл в Git",
+    "addFolderToGit": "Добавить папку в Git",
     "ignoreAiderDeskFolder": "Добавить .aider-desk/ в .gitignore",
     "fileHasConflicts": "Файл содержит конфликты слияния",
     "confirmRevertTitle": "Отменить изменения файла?",

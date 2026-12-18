@@ -1558,6 +1558,7 @@
     "expandContext": "Expand context",
     "collapseContext": "Collapse context",
     "addFileToGit": "Add file to Git",
+    "addFolderToGit": "Add folder to Git",
     "ignoreAiderDeskFolder": "Add .aider-desk/ to .gitignore",
     "fileHasConflicts": "File has merge conflicts",
     "confirmRevertTitle": "Revert file changes?",

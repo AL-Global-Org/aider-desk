@@ -340,6 +340,42 @@ export const UpdatedFilesSectionComponent = ({
     [api, baseDir, taskId, taskDir, updatedFiles],
   );
 
+  const getStageableFilesInFolder = useCallback(
+    (folderPath: string) => {
+      const normalizedFolder = normalizePath(folderPath);
+      return updatedFiles.filter((file) => !file.commitHash && file.isUntracked && normalizePath(file.path).startsWith(`${normalizedFolder}/`));
+    },
+    [updatedFiles],
+  );
+
+  const handleAddFolderToGit = useCallback(
+    async (folderPath: string) => {
+      const stageableFiles = getStageableFilesInFolder(folderPath);
+      if (stageableFiles.length === 0) {
+        return;
+      }
+
+      // Optimistically mark all folder files as tracked; authoritative data arrives via the updatedFilesUpdated event
+      const previousFiles = new Map(stageableFiles.map((file) => [normalizePath(file.path), file]));
+      updateTaskUpdatedFiles(taskDir, (prev) => prev.map((file) => (previousFiles.has(normalizePath(file.path)) ? { ...file, isUntracked: false } : file)));
+      setAddingFilesToGit((prev) => new Set(prev).add(folderPath));
+      try {
+        await api.addFileToGit(baseDir, taskId, folderPath);
+      } catch (error) {
+        // eslint-disable-next-line no-console
+        console.error('Failed to add folder to Git:', error);
+        updateTaskUpdatedFiles(taskDir, (prev) => prev.map((file) => previousFiles.get(normalizePath(file.path)) ?? file));
+      } finally {
+        setAddingFilesToGit((prev) => {
+          const next = new Set(prev);
+          next.delete(folderPath);
+          return next;
+        });
+      }
+    },
+    [api, baseDir, taskId, taskDir, getStageableFilesInFolder],
+  );
+
   const handleRevertFile = useCallback((filePath: string) => {
     setFileToRevert(filePath);
   }, []);
@@ -504,6 +540,7 @@ export const UpdatedFilesSectionComponent = ({
                               os={os}
                               onFileDiffClick={handleFileDiffClick}
                               onAddFileToGit={isUncommitted ? handleAddFileToGit : undefined}
+                              onAddFolderToGit={isUncommitted ? handleAddFolderToGit : undefined}
                               onIgnoreAiderDeskDir={isUncommitted ? handleIgnoreAiderDeskDir : undefined}
                               isIgnoringAiderDesk={isIgnoringAiderDesk}
                               addingFilesToGit={addingFilesToGit}
@@ -528,6 +565,7 @@ export const UpdatedFilesSectionComponent = ({
                         os={os}
                         onFileDiffClick={handleFileDiffClick}
                         onAddFileToGit={handleAddFileToGit}
+                        onAddFolderToGit={handleAddFolderToGit}
                         onIgnoreAiderDeskDir={handleIgnoreAiderDeskDir}
                         isIgnoringAiderDesk={isIgnoringAiderDesk}
                         addingFilesToGit={addingFilesToGit}

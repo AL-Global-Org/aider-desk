@@ -1558,6 +1558,7 @@
     "expandContext": "컨텍스트 펼치기",
     "collapseContext": "컨텍스트 접기",
     "addFileToGit": "Git에 파일 추가",
+    "addFolderToGit": "Git에 폴더 추가",
     "ignoreAiderDeskFolder": ".aider-desk/을(를) .gitignore에 추가",
     "fileHasConflicts": "파일에 병합 충돌이 있습니다",
     "confirmRevertTitle": "파일 변경 사항을 되돌리시겠습니까?",

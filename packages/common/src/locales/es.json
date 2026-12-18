@@ -1558,6 +1558,7 @@
     "expandContext": "Expandir contexto",
     "collapseContext": "Contraer contexto",
     "addFileToGit": "Agregar archivo a Git",
+    "addFolderToGit": "Agregar carpeta a Git",
     "ignoreAiderDeskFolder": "Añadir .aider-desk/ a .gitignore",
     "fileHasConflicts": "El archivo tiene conflictos de merge",
     "confirmRevertTitle": "¿Revertir los cambios del archivo?",
