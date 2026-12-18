@@ -3,7 +3,7 @@ import { existsSync, statSync } from 'fs';
 
 import { compareBaseDirs, delay } from '@common/utils';
 import { ContextMenuParams } from '@common/types';
-import { electronApp, is, optimizer } from '@electron-toolkit/utils';
+import { electronApp, optimizer } from '@electron-toolkit/utils';
 import { app, BrowserWindow, dialog, Menu, session, shell } from 'electron';
 
 import icon from '../../build/icon.png?asset';
@@ -17,6 +17,7 @@ import { Store } from '@/store';
 import logger, { eventTransport } from '@/logger';
 import { initManagers } from '@/managers';
 import { createLoadRetryHandler, getDefaultProjectSettings, initPath } from '@/utils';
+import { getRendererTrustArgs, resolveRendererTarget } from '@/utils/renderer-trust';
 import { isSafeExternalUrl } from '@/utils/url-validation';
 import { WindowManager } from '@/window-manager';
 import { shutdown } from '@/shutdown';
@@ -170,6 +171,7 @@ const initWindow = async (windowMgr: WindowManager, storeInstance: Store, projec
     return;
   }
   const lastWindowState = storeInstance.getWindowState();
+  const rendererTarget = resolveRendererTarget(join(__dirname, '../renderer/index.html'));
 
   const newWindow = new BrowserWindow({
     width: lastWindowState.width,
@@ -184,6 +186,7 @@ const initWindow = async (windowMgr: WindowManager, storeInstance: Store, projec
       sandbox: false,
       webSecurity: false,
       webviewTag: true,
+      additionalArguments: getRendererTrustArgs(rendererTarget),
     },
   });
 
@@ -284,30 +287,16 @@ const initWindow = async (windowMgr: WindowManager, storeInstance: Store, projec
 
   // HMR for renderer base on electron-vite cli.
   // Load the remote URL for development or the local html file for production.
-  if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
-    let url = process.env['ELECTRON_RENDERER_URL'];
-    // For HashRouter, query params must come after the hash: #/home?project=...
-    if (projectToActivate) {
-      url += `#/home?project=${encodeURIComponent(projectToActivate)}`;
-    }
-    try {
-      await newWindow.loadURL(url);
-    } catch (error) {
-      // transient failures (e.g. ERR_NETWORK_CHANGED) are retried by the did-fail-load handler
-      logger.warn(`Failed to load renderer URL: ${error instanceof Error ? error.message : String(error)}`);
-    }
-  } else {
-    // For production with HashRouter, append hash with query params
-    let url = `file://${join(__dirname, '../renderer/index.html')}`;
-    if (projectToActivate) {
-      url += `#/home?project=${encodeURIComponent(projectToActivate)}`;
-    }
-    try {
-      await newWindow.loadURL(url);
-    } catch (error) {
-      // transient failures (e.g. ERR_NETWORK_CHANGED) are retried by the did-fail-load handler
-      logger.warn(`Failed to load renderer: ${error instanceof Error ? error.message : String(error)}`);
-    }
+  let url = rendererTarget.url;
+  // For HashRouter, query params must come after the hash: #/home?project=...
+  if (projectToActivate) {
+    url += `#/home?project=${encodeURIComponent(projectToActivate)}`;
+  }
+  try {
+    await newWindow.loadURL(url);
+  } catch (error) {
+    // transient failures (e.g. ERR_NETWORK_CHANGED) are retried by the did-fail-load handler
+    logger.warn(`Failed to load renderer: ${error instanceof Error ? error.message : String(error)}`);
   }
 
   if (shutdown.isShuttingDown || newWindow.isDestroyed()) {

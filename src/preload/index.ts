@@ -53,6 +53,8 @@ import { compareBaseDirs } from '@common/utils';
 
 import './index.d';
 
+import { isTrustedRendererContext } from './renderer-trust';
+
 const api: ApplicationAPI = {
   getRendererProcessMemoryInfo: () => process.getProcessMemoryInfo(),
   isOpenLogsDirectorySupported: () => true,
@@ -862,15 +864,20 @@ const api: ApplicationAPI = {
   getAiderConnectorStatus: (): Promise<AiderConnectorStatus> => ipcRenderer.invoke('get-aider-connector-status'),
 };
 
-if (process.contextIsolated) {
-  try {
-    contextBridge.exposeInMainWorld('electron', electronAPI);
-    contextBridge.exposeInMainWorld('api', api);
-  } catch (error) {
-    // eslint-disable-next-line no-console
-    console.error(error);
+// Fail-closed: privileged APIs are exposed only when the main frame's document is
+// the trusted application renderer (see renderer-trust.ts). External pages, other
+// local servers, unrelated file paths and subframes get neither bridge.
+if (isTrustedRendererContext(process.argv)) {
+  if (process.contextIsolated) {
+    try {
+      contextBridge.exposeInMainWorld('electron', electronAPI);
+      contextBridge.exposeInMainWorld('api', api);
+    } catch (error) {
+      // eslint-disable-next-line no-console
+      console.error(error);
+    }
+  } else {
+    window.electron = electronAPI;
+    window.api = api;
   }
-} else {
-  window.electron = electronAPI;
-  window.api = api;
 }

@@ -11,6 +11,7 @@
 - hardened external URL handling by validating http/https schemes before opening links externally or in new windows, replaced shell command strings with argument arrays on Windows/WSL (no more `cmd.exe /c start`), and enforced safe `webPreferences` for embedded `<webview>` elements
 - changed Ctrl+Tab cycling from projects to tasks with browser-like behavior: the first press switches to the previous task and holding Ctrl keeps stepping through tasks until released (projects still switch with Alt/Cmd+1–9, tasks with Ctrl+1–9)
 - added an ignore action on the `.aider-desk` folder in Updated Files that adds `.aider-desk/` to `.gitignore` and refreshes the file list
+- hardened preload bridge exposure so privileged `window.api`/`window.electron` APIs are only exposed to the trusted application renderer: external pages, other local servers, unrelated file paths and subframes loaded in an application window no longer receive the bridge (fail-closed even if navigation restrictions are bypassed)
 
 ## [0.96.0]
 

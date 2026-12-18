@@ -5,6 +5,7 @@ export * from './tools';
 export * from './utils';
 export * from './system-prompt-placeholders';
 export * from './ui-actions';
+export { RENDERER_TRUST_ARG_PREFIX, type RendererTrustConfig } from './preload-trust';
 
 // extensions.ts re-exports some names that collide with types/ (ResponseMessage, TaskContext).
 // Re-export explicitly to resolve ambiguity — types/ versions take precedence.
