@@ -28,7 +28,7 @@
         "ui"
       ],
       "iconUrl": "https://raw.githubusercontent.com/magiksoft/aider-desk/refs/heads/main/packages/extensions/extensions/agent-browser/icon.png",
-      "installCount": 34
+      "installCount": 35
     },
     {
       "id": "custom-task-statuses",
@@ -67,7 +67,7 @@
       "capabilities": [
         "providers"
       ],
-      "installCount": 41
+      "installCount": 43
     },
     {
       "id": "jev",
@@ -79,7 +79,7 @@
       "capabilities": [
         "tools"
       ],
-      "installCount": 31
+      "installCount": 32
     },
     {
       "id": "binary-files",
@@ -127,7 +127,7 @@
         "commands",
         "example"
       ],
-      "installCount": 37
+      "installCount": 38
     },
     {
       "id": "questions",
@@ -141,7 +141,7 @@
         "tools",
         "ui"
       ],
-      "installCount": 83
+      "installCount": 84
     },
     {
       "id": "theme",
@@ -163,7 +163,7 @@
       "capabilities": [
         "modes"
       ],
-      "installCount": 223
+      "installCount": 226
     },
     {
       "id": "protected-paths",
@@ -175,7 +175,7 @@
       "capabilities": [
         "security"
       ],
-      "installCount": 88
+      "installCount": 90
     },
     {
       "id": "permission-gate",
@@ -197,7 +197,7 @@
       "capabilities": [
         "optimization"
       ],
-      "installCount": 79
+      "installCount": 81
     },
     {
       "id": "external-rules",
@@ -209,7 +209,7 @@
       "capabilities": [
         "context"
       ],
-      "installCount": 41
+      "installCount": 42
     },
     {
       "id": "external-skills",
@@ -221,7 +221,7 @@
       "capabilities": [
         "context"
       ],
-      "installCount": 119
+      "installCount": 121
     },
     {
       "id": "learn",
@@ -234,7 +234,7 @@
         "commands",
         "tools"
       ],
-      "installCount": 158
+      "installCount": 160
     },
     {
       "id": "legacy-system-prompt",
@@ -258,7 +258,7 @@
       "capabilities": [
         "notifications"
       ],
-      "installCount": 58
+      "installCount": 59
     },
     {
       "id": "sandbox",
@@ -274,7 +274,7 @@
         "linux",
         "macos"
       ],
-      "installCount": 23
+      "installCount": 24
     },
     {
       "id": "rtk",
@@ -303,7 +303,7 @@
       "capabilities": [
         "security"
       ],
-      "installCount": 46
+      "installCount": 47
     },
     {
       "id": "chunkhound-search",
@@ -340,7 +340,7 @@
         "context",
         "commands"
       ],
-      "installCount": 125
+      "installCount": 127
     },
     {
       "id": "context-autocompletion-words",
@@ -352,7 +352,7 @@
       "capabilities": [
         "context"
       ],
-      "installCount": 51
+      "installCount": 52
     },
     {
       "id": "lsp",
@@ -365,7 +365,7 @@
         "tools",
         "code-intelligence"
       ],
-      "installCount": 139
+      "installCount": 140
     },
     {
       "id": "plannotator",
@@ -380,7 +380,7 @@
         "commands",
         "workflows"
       ],
-      "installCount": 50
+      "installCount": 51
     },
     {
       "id": "programmatic-tool-calls",
@@ -392,7 +392,7 @@
       "capabilities": [
         "tools"
       ],
-      "installCount": 68
+      "installCount": 69
     },
     {
       "id": "ui-placement-demo",
@@ -404,7 +404,7 @@
         "ui",
         "example"
       ],
-      "installCount": 33
+      "installCount": 34
     },
     {
       "id": "multi-model-run",
@@ -417,7 +417,7 @@
         "ui",
         "workflows"
       ],
-      "installCount": 34
+      "installCount": 35
     },
     {
       "id": "providers-quota-extension",
@@ -441,7 +441,7 @@
       "capabilities": [
         "providers"
       ],
-      "installCount": 72
+      "installCount": 73
     },
     {
       "id": "fff",
@@ -458,7 +458,7 @@
         "linux",
         "macos"
       ],
-      "installCount": 74
+      "installCount": 76
     },
     {
       "id": "searxng-search",
@@ -471,7 +471,7 @@
         "tools",
         "search"
       ],
-      "installCount": 60
+      "installCount": 61
     },
     {
       "id": "seek",
@@ -500,7 +500,7 @@
       "capabilities": [
         "metrics"
       ],
-      "installCount": 200
+      "installCount": 202
     },
     {
       "id": "verifier",
@@ -513,7 +513,7 @@
         "workflows",
         "ui"
       ],
-      "installCount": 97
+      "installCount": 99
     },
     {
       "id": "bmad",
@@ -539,7 +539,7 @@
         "providers",
         "agent-loop"
       ],
-      "installCount": 45
+      "installCount": 46
     },
     {
       "id": "auggie-sdk",
@@ -602,7 +602,7 @@
         "events",
         "ui"
       ],
-      "installCount": 70
+      "installCount": 71
     },
     {
       "id": "codegraph",
@@ -615,7 +615,7 @@
         "tools",
         "search"
       ],
-      "installCount": 156
+      "installCount": 158
     },
     {
       "id": "kanban",
@@ -627,7 +627,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 86
+      "installCount": 87
     },
     {
       "id": "doom",
@@ -652,7 +652,7 @@
         "agents",
         "example"
       ],
-      "installCount": 98
+      "installCount": 100
     },
     {
       "id": "wigolo",
@@ -665,7 +665,7 @@
         "tools",
         "search"
       ],
-      "installCount": 101
+      "installCount": 103
     },
     {
       "id": "destructive-command-guard",
@@ -678,7 +678,7 @@
         "security",
         "commands"
       ],
-      "installCount": 78
+      "installCount": 79
     },
     {
       "id": "git-log",
@@ -690,7 +690,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 88
+      "installCount": 90
     },
     {
       "id": "skill-gallery",
@@ -702,7 +702,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 258
+      "installCount": 260
     },
     {
       "id": "task-scheduler",
@@ -728,7 +728,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 248
+      "installCount": 251
     },
     {
       "id": "dbx",
@@ -753,7 +753,7 @@
         "ui",
         "commands"
       ],
-      "installCount": 47
+      "installCount": 48
     },
     {
       "id": "scratches",
