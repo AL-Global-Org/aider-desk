@@ -513,12 +513,12 @@ export class EventsHandler {
     return { taskId: task.id, projectDir: baseDir };
   }
 
-  async savePrompt(baseDir: string, taskId: string, prompt: string): Promise<void> {
-    return this.projectManager.getProject(baseDir).getTask(taskId)?.savePromptOnly(prompt);
+  async savePrompt(baseDir: string, taskId: string, prompt: string, images?: string[]): Promise<void> {
+    return this.projectManager.getProject(baseDir).getTask(taskId)?.savePromptOnly(prompt, true, images);
   }
 
-  async saveEditedPrompt(baseDir: string, taskId: string, messageId: string, prompt: string): Promise<void> {
-    return this.projectManager.getProject(baseDir).getTask(taskId)?.saveEditedPrompt(messageId, prompt);
+  async saveEditedPrompt(baseDir: string, taskId: string, messageId: string, prompt: string, images?: string[]): Promise<void> {
+    return this.projectManager.getProject(baseDir).getTask(taskId)?.saveEditedPrompt(messageId, prompt, images);
   }
 
   async answerQuestion(baseDir: string, taskId: string, answer: string): Promise<void> {

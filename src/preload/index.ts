@@ -74,8 +74,8 @@ const api: ApplicationAPI = {
   resetTask: (baseDir, taskId) => ipcRenderer.send('reset-task', baseDir, taskId),
   restartAiderConnector: (baseDir, taskId) => ipcRenderer.send('restart-aider-connector', baseDir, taskId),
   runPrompt: (baseDir, taskId, prompt, mode, images, userMessageId) => ipcRenderer.send('run-prompt', baseDir, taskId, prompt, mode, images, userMessageId),
-  savePrompt: (baseDir, taskId, prompt) => ipcRenderer.invoke('save-prompt', baseDir, taskId, prompt),
-  saveEditedPrompt: (baseDir, taskId, messageId, prompt) => ipcRenderer.invoke('save-edited-prompt', baseDir, taskId, messageId, prompt),
+  savePrompt: (baseDir, taskId, prompt, images) => ipcRenderer.invoke('save-prompt', baseDir, taskId, prompt, images),
+  saveEditedPrompt: (baseDir, taskId, messageId, prompt, images) => ipcRenderer.invoke('save-edited-prompt', baseDir, taskId, messageId, prompt, images),
   redoUserPrompt: (baseDir, taskId, messageId, mode, updatedPrompt?, updatedImages?) =>
     ipcRenderer.send('redo-user-prompt', baseDir, taskId, messageId, mode, updatedPrompt, updatedImages),
   resumeTask: (baseDir, taskId) => ipcRenderer.send('resume-task', baseDir, taskId),

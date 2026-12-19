@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { getRelativePath, parseCommandArgs, parseSkillCommand } from '../utils';
+import { buildUserContent, extractImagesFromContent, extractTextContent, getRelativePath, parseCommandArgs, parseSkillCommand } from '../utils';
 import { OS } from '../types';
 
 describe('parseCommandArgs', () => {
@@ -123,5 +123,46 @@ describe('getRelativePath', () => {
     { base: '/home/user/app', target: String.raw`\\wsl.localhost\Ubuntu\home\user\app\Src`, os: OS.Linux, expected: 'Src' },
   ])('resolves $target against $base on $os', ({ base, target, os, expected }) => {
     expect(getRelativePath(base, target, os)).toBe(expected);
+  });
+});
+
+describe('buildUserContent', () => {
+  it('returns the plain text when there are no images', () => {
+    expect(buildUserContent('hello')).toBe('hello');
+    expect(buildUserContent('hello', undefined)).toBe('hello');
+  });
+
+  it('returns the plain text when the images array is empty', () => {
+    expect(buildUserContent('hello', [])).toBe('hello');
+  });
+
+  it('builds a text part followed by a file part per image data URL', () => {
+    const content = buildUserContent('describe this', ['data:image/jpeg;base64,AAA=', 'data:image/webp;base64,BBB=']);
+
+    expect(content).toEqual([
+      { type: 'text', text: 'describe this' },
+      { type: 'file', data: 'AAA=', mediaType: 'image/jpeg' },
+      { type: 'file', data: 'BBB=', mediaType: 'image/webp' },
+    ]);
+  });
+
+  it('falls back to image/png for non data-URL images', () => {
+    const content = buildUserContent('hello', ['AAECAw==']);
+
+    expect(content).toEqual([
+      { type: 'text', text: 'hello' },
+      { type: 'file', data: 'AAECAw==', mediaType: 'image/png' },
+    ]);
+  });
+
+  it('round-trips with extractImagesFromContent', () => {
+    const dataUrl = 'data:image/png;base64,iVBORw0KGgo=';
+    const content = buildUserContent('hello', [dataUrl, 'data:image/jpeg;base64,AAA=']);
+
+    expect(extractImagesFromContent(content)).toEqual([dataUrl, 'data:image/jpeg;base64,AAA=']);
+  });
+
+  it('round-trips plain text with extractTextContent', () => {
+    expect(extractTextContent(buildUserContent('hello world', ['data:image/png;base64,AAA=']))).toBe('hello world');
   });
 });

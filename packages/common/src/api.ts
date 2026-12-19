@@ -124,8 +124,8 @@ export interface ApplicationAPI {
   resetTask: (baseDir: string, taskId: string) => void;
   restartAiderConnector: (baseDir: string, taskId: string) => void;
   runPrompt: (baseDir: string, taskId: string, prompt: string, mode?: Mode, images?: string[], userMessageId?: string) => void;
-  savePrompt: (baseDir: string, taskId: string, prompt: string) => Promise<void>;
-  saveEditedPrompt: (baseDir: string, taskId: string, messageId: string, prompt: string) => Promise<void>;
+  savePrompt: (baseDir: string, taskId: string, prompt: string, images?: string[]) => Promise<void>;
+  saveEditedPrompt: (baseDir: string, taskId: string, messageId: string, prompt: string, images?: string[]) => Promise<void>;
   redoUserPrompt: (baseDir: string, taskId: string, messageId: string, mode: Mode, updatedPrompt?: string, updatedImages?: string[]) => void;
   resumeTask: (baseDir: string, taskId: string) => void;
   answerQuestion: (baseDir: string, taskId: string, answer: string) => void;

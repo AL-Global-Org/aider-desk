@@ -657,7 +657,7 @@ describe('Task - findSkillActivationMessages', () => {
 
       await task.resumeTask();
 
-      expect(runCustomCommand).toHaveBeenCalledWith('commit', ['release message'], 'agent');
+      expect(runCustomCommand).toHaveBeenCalledWith('commit', ['release message'], 'agent', undefined);
       expect(await contextManager.contextManager.getContextMessages()).toEqual([]);
       expect(mockEventManager.sendTaskMessageRemoved).toHaveBeenCalledWith(baseDir, taskId, ['saved-command']);
     });
@@ -674,7 +674,7 @@ describe('Task - findSkillActivationMessages', () => {
 
       await task.resumeTask();
 
-      expect(runCustomCommand).toHaveBeenCalledWith('commit', ['this', 'is', 'a', 'message'], 'agent');
+      expect(runCustomCommand).toHaveBeenCalledWith('commit', ['this', 'is', 'a', 'message'], 'agent', undefined);
       expect(await contextManager.contextManager.getContextMessages()).toEqual([]);
       expect(mockEventManager.sendTaskMessageRemoved).toHaveBeenCalledWith(baseDir, taskId, ['saved-command']);
     });
@@ -692,7 +692,7 @@ describe('Task - findSkillActivationMessages', () => {
 
       await task.redoUserPrompt('saved-command', 'agent');
 
-      expect(runCustomCommand).toHaveBeenCalledWith('commit', ['release', 'message'], 'agent');
+      expect(runCustomCommand).toHaveBeenCalledWith('commit', ['release', 'message'], 'agent', undefined);
       expect(await contextManager.contextManager.getContextMessages()).toEqual([]);
       expect(mockEventManager.sendTaskMessageRemoved).toHaveBeenCalledWith(baseDir, taskId, ['saved-command']);
     });

@@ -153,7 +153,7 @@ type Props = {
   mode: Mode;
   onModeChanged: (mode: Mode) => void;
   runPrompt: (prompt: string, images?: string[]) => void;
-  savePrompt: (prompt: string) => Promise<void>;
+  savePrompt: (prompt: string, images?: string[]) => Promise<void>;
   hasMessages?: boolean;
   showFileDialog: (readOnly: boolean) => void;
   addFiles?: (filePaths: string[], readOnly?: boolean) => void;
@@ -831,7 +831,7 @@ export const PromptField = forwardRef<PromptFieldRef, Props>(
     const handleSavePrompt = async () => {
       if (text) {
         try {
-          await savePrompt(text);
+          await savePrompt(text, pastedImages.length > 0 ? pastedImages : undefined);
           prepareForNextPrompt();
         } catch (error) {
           showErrorNotification(t('promptField.saveError', { error: error instanceof Error ? error.message : String(error) }));

@@ -429,15 +429,17 @@ export const TaskView = forwardRef<TaskViewRef, Props>(
     });
 
     const handleSavePrompt = useCallback(
-      async (prompt: string) => {
+      async (prompt: string, images?: string[]) => {
         if (canSaveEditedPrompt && editedMessage) {
-          await api.saveEditedPrompt(projectDir, task.id, editedMessage.id, prompt);
+          await api.saveEditedPrompt(projectDir, task.id, editedMessage.id, prompt, images);
           setEditingMessageIndex(null);
-          setMessages(task.id, (prevMessages) => prevMessages.map((message) => (message.id === editedMessage.id ? { ...message, content: prompt } : message)));
+          setMessages(task.id, (prevMessages) =>
+            prevMessages.map((message) => (message.id === editedMessage.id ? { ...message, content: prompt, images } : message)),
+          );
           return;
         }
 
-        await api.savePrompt(projectDir, task.id, prompt);
+        await api.savePrompt(projectDir, task.id, prompt, images);
       },
       [api, canSaveEditedPrompt, editedMessage, projectDir, setMessages, task.id],
     );
@@ -471,9 +473,7 @@ export const TaskView = forwardRef<TaskViewRef, Props>(
         setEditingMessageIndex(messageIndex);
         setTimeout(() => {
           promptFieldRef.current?.setText(contentToEdit!);
-          if (imagesToEdit && imagesToEdit.length > 0) {
-            promptFieldRef.current?.setImages(imagesToEdit);
-          }
+          promptFieldRef.current?.setImages(imagesToEdit ?? []);
           promptFieldRef.current?.focus();
         }, 0);
       },
@@ -971,6 +971,7 @@ export const TaskView = forwardRef<TaskViewRef, Props>(
                     onClick={() => {
                       setEditingMessageIndex(null);
                       promptFieldRef.current?.setText('');
+                      promptFieldRef.current?.setImages([]);
                     }}
                   >
                     {t('messages.cancelEdit')}

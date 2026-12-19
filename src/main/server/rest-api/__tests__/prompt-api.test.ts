@@ -334,3 +334,72 @@ describe('PromptApi request deduplication', () => {
     expect(eventsHandler.runPrompt).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('PromptApi save prompt endpoints', () => {
+  let server: Server;
+  let baseUrl: string;
+  const eventsHandler = {
+    savePrompt: vi.fn<EventsHandler['savePrompt']>(),
+    saveEditedPrompt: vi.fn<EventsHandler['saveEditedPrompt']>(),
+  };
+
+  const post = (path: string, body: object) =>
+    fetch(`${baseUrl}${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify(body),
+    });
+
+  beforeEach(async () => {
+    vi.resetAllMocks();
+    eventsHandler.savePrompt.mockResolvedValue(undefined);
+    eventsHandler.saveEditedPrompt.mockResolvedValue(undefined);
+    const app = express();
+    app.use(express.json());
+    app.use(requestTimeoutMiddleware);
+    const router = express.Router();
+    new PromptApi(eventsHandler as unknown as EventsHandler).registerRoutes(router);
+    app.use('/api', router);
+    server = createServer(app);
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    baseUrl = 'http://127.0.0.1:' + (server.address() as AddressInfo).port + '/api';
+  });
+
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    server.closeAllConnections();
+    await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  });
+
+  it('forwards images from /save-prompt to the events handler', async () => {
+    const images = ['data:image/png;base64,AAA='];
+
+    const response = await post('/save-prompt', { projectDir: '/test/project', taskId: 'task-1', prompt: 'Save me', images });
+
+    expect(response.status).toBe(200);
+    expect(eventsHandler.savePrompt).toHaveBeenCalledWith('/test/project', 'task-1', 'Save me', images);
+  });
+
+  it('allows omitting images from /save-prompt', async () => {
+    const response = await post('/save-prompt', { projectDir: '/test/project', taskId: 'task-1', prompt: 'Save me' });
+
+    expect(response.status).toBe(200);
+    expect(eventsHandler.savePrompt).toHaveBeenCalledWith('/test/project', 'task-1', 'Save me', undefined);
+  });
+
+  it('forwards images from /save-edited-prompt to the events handler', async () => {
+    const images = ['data:image/png;base64,AAA='];
+
+    const response = await post('/save-edited-prompt', { projectDir: '/test/project', taskId: 'task-1', messageId: 'msg-1', prompt: 'Edited', images });
+
+    expect(response.status).toBe(200);
+    expect(eventsHandler.saveEditedPrompt).toHaveBeenCalledWith('/test/project', 'task-1', 'msg-1', 'Edited', images);
+  });
+
+  it('allows omitting images from /save-edited-prompt', async () => {
+    const response = await post('/save-edited-prompt', { projectDir: '/test/project', taskId: 'task-1', messageId: 'msg-1', prompt: 'Edited' });
+
+    expect(response.status).toBe(200);
+    expect(eventsHandler.saveEditedPrompt).toHaveBeenCalledWith('/test/project', 'task-1', 'msg-1', 'Edited', undefined);
+  });
+});

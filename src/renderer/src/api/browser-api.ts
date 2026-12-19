@@ -452,11 +452,11 @@ export class BrowserApi implements ApplicationAPI {
   runPrompt(baseDir: string, taskId: string, prompt: string, mode?: Mode, images?: string[], userMessageId?: string): void {
     void this.submitTaskOperation('/run-prompt', baseDir, taskId, { prompt, mode, images, userMessageId });
   }
-  savePrompt(baseDir: string, taskId: string, prompt: string): Promise<void> {
-    return this.post('/save-prompt', { projectDir: baseDir, taskId, prompt });
+  savePrompt(baseDir: string, taskId: string, prompt: string, images?: string[]): Promise<void> {
+    return this.post('/save-prompt', { projectDir: baseDir, taskId, prompt, images });
   }
-  saveEditedPrompt(baseDir: string, taskId: string, messageId: string, prompt: string): Promise<void> {
-    return this.post('/save-edited-prompt', { projectDir: baseDir, taskId, messageId, prompt });
+  saveEditedPrompt(baseDir: string, taskId: string, messageId: string, prompt: string, images?: string[]): Promise<void> {
+    return this.post('/save-edited-prompt', { projectDir: baseDir, taskId, messageId, prompt, images });
   }
   redoUserPrompt(baseDir: string, taskId: string, messageId: string, mode: Mode, updatedPrompt?: string, updatedImages?: string[]): void {
     this.post('/project/redo-prompt', {

@@ -81,6 +81,7 @@ const SavePromptSchema = z.object({
   projectDir: z.string().min(1, 'Project directory is required'),
   taskId: z.string().min(1, 'Task ID is required'),
   prompt: z.string().min(1, 'Prompt is required'),
+  images: z.array(z.string()).optional(),
 });
 
 const SaveEditedPromptSchema = SavePromptSchema.extend({
@@ -208,9 +209,9 @@ export class PromptApi extends BaseApi {
           return;
         }
 
-        const { projectDir, taskId, prompt } = parsed;
+        const { projectDir, taskId, prompt, images } = parsed;
 
-        await this.eventsHandler.savePrompt(projectDir, taskId, prompt);
+        await this.eventsHandler.savePrompt(projectDir, taskId, prompt, images);
 
         res.status(200).json({ message: 'Prompt saved successfully' });
       }),
@@ -224,9 +225,9 @@ export class PromptApi extends BaseApi {
           return;
         }
 
-        const { projectDir, taskId, messageId, prompt } = parsed;
+        const { projectDir, taskId, messageId, prompt, images } = parsed;
 
-        await this.eventsHandler.saveEditedPrompt(projectDir, taskId, messageId, prompt);
+        await this.eventsHandler.saveEditedPrompt(projectDir, taskId, messageId, prompt, images);
 
         res.status(200).json({ message: 'Edited prompt saved successfully' });
       }),

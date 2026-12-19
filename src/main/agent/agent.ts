@@ -43,7 +43,7 @@ import {
   type TypedToolResult,
   wrapLanguageModel,
 } from 'ai';
-import { extractProviderModel, extractServerNameToolName, extractTextContent } from '@common/utils';
+import { buildUserContent, extractProviderModel, extractServerNameToolName, extractTextContent } from '@common/utils';
 // @ts-expect-error istextorbinary is not typed properly
 import { isBinary } from 'istextorbinary';
 import { fileTypeFromBuffer } from 'file-type';
@@ -844,20 +844,7 @@ export class Agent {
       ? {
           id: (includeInContext ? promptContext?.userMessageId : undefined) ?? promptContext?.id ?? uuidv4(),
           role: 'user',
-          content:
-            images && images.length > 0
-              ? [
-                  { type: 'text' as const, text: prompt },
-                  ...images.map((dataUrl) => {
-                    const match = dataUrl.match(/^data:(image\/[^;]+);base64,(.+)$/);
-                    return {
-                      type: 'file' as const,
-                      data: match ? match[2] : dataUrl,
-                      mediaType: match ? match[1] : 'image/png',
-                    };
-                  }),
-                ]
-              : prompt,
+          content: buildUserContent(prompt, images),
           promptContext,
           timestamp: Date.now(),
         }

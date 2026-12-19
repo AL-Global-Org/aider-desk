@@ -2,7 +2,7 @@ import fs from 'fs/promises';
 
 import { EXTENSION_TOOL_GROUP_NAME, TOOL_GROUP_NAME_SEPARATOR } from '@common/tools';
 
-import { OS, ProjectData, ProjectTabGroup, UsageReportData } from './types';
+import { OS, ProjectData, ProjectTabGroup, UsageReportData, UserContent } from './types';
 
 type TextContent =
   | string
@@ -56,6 +56,24 @@ export const extractImagesFromContent = (content: unknown): string[] | undefined
     .filter((v): v is string => v !== undefined);
 
   return images.length > 0 ? images : undefined;
+};
+
+export const buildUserContent = (text: string, images?: string[]): UserContent => {
+  if (!images || images.length === 0) {
+    return text;
+  }
+
+  return [
+    { type: 'text', text },
+    ...images.map((dataUrl) => {
+      const match = dataUrl.match(/^data:(image\/[^;]+);base64,(.+)$/);
+      return {
+        type: 'file' as const,
+        data: match ? match[2] : dataUrl,
+        mediaType: match ? match[1] : 'image/png',
+      };
+    }),
+  ];
 };
 
 export const delay = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));

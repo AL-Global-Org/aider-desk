@@ -1,6 +1,7 @@
 import { screen, fireEvent, act, waitFor } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { TaskData, ModelsData, Message, DefaultTaskState, UpdatedFile } from '@common/types';
+import { forwardRef, useImperativeHandle } from 'react';
+import { TaskData, ModelsData, Message, UserMessage, DefaultTaskState, UpdatedFile } from '@common/types';
 import { toast } from 'react-toastify';
 
 import { TaskView } from '../TaskView';
@@ -145,28 +146,49 @@ vi.mock('../../message/VirtualizedMessages', () => ({
   ),
 }));
 
-vi.mock('../../PromptField', () => ({
-  PromptField: ({
-    runPrompt,
-    addFiles,
-    editUserMessage,
-    savePrompt,
-    processing,
-  }: {
-    processing?: boolean;
-    runPrompt: (prompt: string) => void;
-    addFiles: (files: string[], readOnly: boolean) => void;
-    editUserMessage: () => void;
-    savePrompt: (prompt: string) => Promise<void>;
-  }) => (
-    <div data-testid="prompt-field" data-processing={String(processing)}>
-      <button onClick={() => runPrompt('hello')}>Run Prompt</button>
-      <button onClick={() => addFiles(['file1.ts'], false)}>Add File</button>
-      <button onClick={editUserMessage}>Edit Last Prompt</button>
-      <button onClick={() => void savePrompt('edited prompt')}>Save Prompt</button>
-    </div>
-  ),
+const { promptFieldCalls } = vi.hoisted(() => ({
+  promptFieldCalls: [] as string[],
 }));
+
+vi.mock('../../PromptField', () => {
+  const MockedPromptField = forwardRef(
+    (
+      {
+        runPrompt,
+        addFiles,
+        editUserMessage,
+        savePrompt,
+        processing,
+      }: {
+        processing?: boolean;
+        runPrompt: (prompt: string, images?: string[]) => void;
+        addFiles: (files: string[], readOnly: boolean) => void;
+        editUserMessage: () => void;
+        savePrompt: (prompt: string, images?: string[]) => Promise<void>;
+      },
+      ref,
+    ) => {
+      useImperativeHandle(ref, () => ({
+        setText: (text: string) => promptFieldCalls.push(`setText:${text}`),
+        setImages: (images: string[]) => promptFieldCalls.push(`setImages:${JSON.stringify(images)}`),
+        focus: () => promptFieldCalls.push('focus'),
+        appendText: (text: string) => promptFieldCalls.push(`appendText:${text}`),
+      }));
+      return (
+        <div data-testid="prompt-field" data-processing={String(processing)}>
+          <button onClick={() => runPrompt('hello')}>Run Prompt</button>
+          <button onClick={() => runPrompt('hello with image', ['data:image/png;base64,AAA='])}>Run Prompt With Image</button>
+          <button onClick={() => addFiles(['file1.ts'], false)}>Add File</button>
+          <button onClick={editUserMessage}>Edit Last Prompt</button>
+          <button onClick={() => void savePrompt('edited prompt')}>Save Prompt</button>
+          <button onClick={() => void savePrompt('edited prompt with image', ['data:image/png;base64,AAA='])}>Save Prompt With Image</button>
+        </div>
+      );
+    },
+  );
+  MockedPromptField.displayName = 'PromptField';
+  return { PromptField: MockedPromptField };
+});
 
 vi.mock('../../PromptField/FilesSidebar', () => ({
   FilesSidebar: () => <div data-testid="files-sidebar">Files Sidebar</div>,
@@ -208,6 +230,7 @@ describe('TaskView', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    promptFieldCalls.length = 0;
     mockStoreGetState.mockReturnValue({
       taskStateMap: new Map([['task-1', mockTaskState]]),
       taskMessagesMap: new Map([['task-1', mockMessages]]),
@@ -355,8 +378,140 @@ describe('TaskView', () => {
       fireEvent.click(screen.getByText('Save Prompt'));
     });
 
-    expect(mockApi.saveEditedPrompt).toHaveBeenCalledWith(projectDir, mockTask.id, savedPrompt.id, 'edited prompt');
+    expect(mockApi.saveEditedPrompt).toHaveBeenCalledWith(projectDir, mockTask.id, savedPrompt.id, 'edited prompt', undefined);
     expect(mockApi.runPrompt).not.toHaveBeenCalled();
+  });
+
+  it('saves a prompt with images', async () => {
+    render(
+      <TaskView
+        projectDir={projectDir}
+        task={mockTask}
+        updateTask={mockUpdateTask}
+        updateOptimisticTaskState={mockUpdateOptimisticTaskState}
+        inputHistory={[]}
+      />,
+    );
+
+    await act(async () => {
+      fireEvent.click(screen.getByText('Save Prompt With Image'));
+    });
+
+    expect(mockApi.savePrompt).toHaveBeenCalledWith(projectDir, mockTask.id, 'edited prompt with image', ['data:image/png;base64,AAA=']);
+  });
+
+  it('populates the images of the edited message into the prompt field', async () => {
+    const messages: UserMessage[] = [{ id: 'msg1', type: 'user', content: 'Original', images: ['data:image/png;base64,AAA='] }];
+    mockStoreGetState.mockReturnValue({
+      taskStateMap: new Map([['task-1', mockTaskState]]),
+      taskMessagesMap: new Map([['task-1', messages]]),
+    });
+    vi.mocked(useTaskMessages).mockReturnValue(messages);
+
+    render(
+      <TaskView
+        projectDir={projectDir}
+        task={mockTask}
+        updateTask={mockUpdateTask}
+        updateOptimisticTaskState={mockUpdateOptimisticTaskState}
+        inputHistory={[]}
+      />,
+    );
+
+    await act(async () => {
+      fireEvent.click(screen.getByText('Edit Last Prompt'));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(promptFieldCalls).toContain('setImages:["data:image/png;base64,AAA="]');
+  });
+
+  it('clears pasted images when editing a message without images', async () => {
+    const messages: Message[] = [{ id: 'msg1', type: 'user', content: 'Original' }];
+    mockStoreGetState.mockReturnValue({
+      taskStateMap: new Map([['task-1', mockTaskState]]),
+      taskMessagesMap: new Map([['task-1', messages]]),
+    });
+    vi.mocked(useTaskMessages).mockReturnValue(messages);
+
+    render(
+      <TaskView
+        projectDir={projectDir}
+        task={mockTask}
+        updateTask={mockUpdateTask}
+        updateOptimisticTaskState={mockUpdateOptimisticTaskState}
+        inputHistory={[]}
+      />,
+    );
+
+    await act(async () => {
+      fireEvent.click(screen.getByText('Edit Last Prompt'));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    expect(promptFieldCalls).toContain('setImages:[]');
+  });
+
+  it('clears images when cancelling an edit', async () => {
+    const messages: UserMessage[] = [{ id: 'msg1', type: 'user', content: 'Original', images: ['data:image/png;base64,AAA='] }];
+    mockStoreGetState.mockReturnValue({
+      taskStateMap: new Map([['task-1', mockTaskState]]),
+      taskMessagesMap: new Map([['task-1', messages]]),
+    });
+    vi.mocked(useTaskMessages).mockReturnValue(messages);
+
+    render(
+      <TaskView
+        projectDir={projectDir}
+        task={mockTask}
+        updateTask={mockUpdateTask}
+        updateOptimisticTaskState={mockUpdateOptimisticTaskState}
+        inputHistory={[]}
+      />,
+    );
+
+    await act(async () => {
+      fireEvent.click(screen.getByText('Edit Last Prompt'));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByText('messages.cancelEdit'));
+    });
+
+    expect(promptFieldCalls).toContain('setImages:[]');
+  });
+
+  it('optimistically updates the edited message with images when running', async () => {
+    const messages: Message[] = [{ id: 'msg1', type: 'user', content: 'Original' }];
+    mockStoreGetState.mockReturnValue({
+      taskStateMap: new Map([['task-1', mockTaskState]]),
+      taskMessagesMap: new Map([['task-1', messages]]),
+    });
+    vi.mocked(useTaskMessages).mockReturnValue(messages);
+
+    render(
+      <TaskView
+        projectDir={projectDir}
+        task={mockTask}
+        updateTask={mockUpdateTask}
+        updateOptimisticTaskState={mockUpdateOptimisticTaskState}
+        inputHistory={[]}
+      />,
+    );
+
+    await act(async () => {
+      fireEvent.click(screen.getByText('Edit Last Prompt'));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByText('Run Prompt With Image'));
+    });
+
+    expect(mockApi.redoUserPrompt).toHaveBeenCalledWith(projectDir, mockTask.id, 'msg1', 'code', 'hello with image', ['data:image/png;base64,AAA=']);
+    expect(mockTaskContext.setMessages).toHaveBeenCalledWith('task-1', expect.any(Function));
+    const setMessagesCalls = (mockTaskContext.setMessages as ReturnType<typeof vi.fn>).mock.calls as unknown as [string, (prev: Message[]) => Message[]][];
+    const updater = setMessagesCalls.find(([taskId]) => taskId === 'task-1')?.[1];
+    expect(updater?.(messages)).toEqual([{ id: 'msg1', type: 'user', content: 'hello with image', images: ['data:image/png;base64,AAA='] }]);
   });
 
   it('calls api.addFile when files are added', async () => {

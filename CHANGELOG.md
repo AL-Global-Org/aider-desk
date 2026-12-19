@@ -15,6 +15,7 @@
 - added extension marketplace at /extensions with automatic discovery of official and community extensions, search, filters, install counts, READMEs and per-extension detail pages, and replaced the manual extensions gallery
 - added a stage (+) button on folders in Updated Files so all untracked files in the folder can be staged with a single click
 - fixed agent model selected during onboarding being silently replaced with the first provider's model on later steps (provider broadcasts reset unsaved profile edits), onboarding now persists chosen settings after each step
+- added image support to Save Prompt: pasted images are now stored with the saved prompt, kept when editing or resuming the task, and preserved when resuming saved custom commands
 
 ## [0.96.0]
 

@@ -62,6 +62,7 @@ import {
 } from '@common/types';
 import { parsePartialJson } from 'ai';
 import {
+  buildUserContent,
   extractImagesFromContent,
   extractProviderModel,
   extractServerNameToolName,
@@ -1180,10 +1181,12 @@ export class Task {
     return promptFinishedExtensionResult.messages;
   }
 
-  public async savePromptOnly(prompt: string, addInputHistory = true): Promise<void> {
+  public async savePromptOnly(prompt: string, addInputHistory = true, images?: string[]): Promise<void> {
+    const normalizedImages = images && images.length > 0 ? images : undefined;
     logger.info('Saving prompt without execution:', {
       baseDir: this.project.baseDir,
       prompt,
+      hasImages: !!normalizedImages,
     });
 
     if (addInputHistory) {
@@ -1198,13 +1201,13 @@ export class Task {
     this.contextManager.addContextMessage({
       id: promptContext.id,
       role: MessageRole.User,
-      content: prompt,
+      content: buildUserContent(prompt, normalizedImages),
       promptContext,
       timestamp: Date.now(),
     });
 
     // Add user message to context
-    this.addUserMessage(promptContext.id, prompt);
+    this.addUserMessage(promptContext.id, prompt, undefined, normalizedImages);
 
     await this.saveTask({
       name: this.task.name || this.getTaskNameFromPrompt(prompt),
@@ -1212,7 +1215,8 @@ export class Task {
     });
   }
 
-  public async saveEditedPrompt(messageId: string, prompt: string): Promise<void> {
+  public async saveEditedPrompt(messageId: string, prompt: string, images?: string[]): Promise<void> {
+    const normalizedImages = images && images.length > 0 ? images : undefined;
     const contextMessages = await this.contextManager.getContextMessages();
     const savedPrompt = contextMessages[0];
 
@@ -1221,8 +1225,8 @@ export class Task {
     }
 
     await this.project.addToInputHistory(prompt);
-    this.contextManager.setContextMessages([{ ...savedPrompt, content: prompt }]);
-    this.addUserMessage(savedPrompt.id, prompt, savedPrompt.promptContext);
+    this.contextManager.setContextMessages([{ ...savedPrompt, content: buildUserContent(prompt, normalizedImages) }]);
+    this.addUserMessage(savedPrompt.id, prompt, savedPrompt.promptContext, normalizedImages);
 
     await this.saveTask({ state: DefaultTaskState.Todo });
   }
@@ -3664,7 +3668,7 @@ export class Task {
     const originalText = extractTextContent(originalUserMessage.content);
     const promptToRun = updatedPrompt ?? originalText;
     const imagesToRun = updatedImages ?? (updatedPrompt !== undefined ? undefined : extractImagesFromContent(originalUserMessage.content));
-    const customCommand = this.tryCustomCommand(promptToRun, mode);
+    const customCommand = this.tryCustomCommand(promptToRun, mode, imagesToRun);
     if (customCommand) {
       this.sendTaskMessageRemoved(removedMessages.map((msg) => msg.id));
       await this.updateContextInfo();
@@ -3696,7 +3700,10 @@ export class Task {
     const contextMessages = await this.contextManager.getContextMessages();
     const lastMessage = contextMessages[contextMessages.length - 1];
 
-    const customCommand = lastMessage?.role === MessageRole.User ? this.tryCustomCommand(extractTextContent(lastMessage.content), mode) : undefined;
+    const customCommand =
+      lastMessage?.role === MessageRole.User
+        ? this.tryCustomCommand(extractTextContent(lastMessage.content), mode, extractImagesFromContent(lastMessage.content))
+        : undefined;
     if (customCommand) {
       const removedMessageIds = this.contextManager.removeMessageById(lastMessage.id);
       this.sendTaskMessageRemoved(removedMessageIds);
@@ -3754,7 +3761,7 @@ export class Task {
     }
   }
 
-  private tryCustomCommand(prompt: string, mode: Mode): Promise<void> | undefined {
+  private tryCustomCommand(prompt: string, mode: Mode, images?: string[]): Promise<void> | undefined {
     if (!prompt.startsWith('/')) {
       return undefined;
     }
@@ -3771,7 +3778,7 @@ export class Task {
     }
 
     logger.info('Executing custom command from user prompt', { name, args });
-    return this.runCustomCommand(name, args, mode);
+    return this.runCustomCommand(name, args, mode, images);
   }
 
   private getCurrentMode() {
