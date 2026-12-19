@@ -887,6 +887,7 @@ def create_io(connector, coder, prompt_context=None):
     pretty=False,
     yes=None,
     chat_history_file=coder.io.chat_history_file,
+    input_history_file=coder.io.input_history_file,
     input=coder.io.input,
     output=coder.io.output,
     user_input_color=coder.io.user_input_color,

@@ -1,4 +1,5 @@
 import { spawn } from 'child_process';
+import path from 'path';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AiderSettingsData, TaskData } from '@common/types';
@@ -126,6 +127,29 @@ describe('AiderManager scoped settings and model inheritance', () => {
     expect(options?.env?.EXAMPLE_SHARED).toBe('project');
     expect(options?.env?.CONNECTOR_CONFIRM_BEFORE_EDIT).toBe('1');
     expect(manager.getArchitectModel()).toBe('provider/main');
+  });
+
+  it('passes the default input history file inside .aider-desk', async () => {
+    const { manager } = setup({ options: '--model legacy/main' });
+    await manager.start();
+    const args = vi.mocked(spawn).mock.calls[0][1] as string[];
+    expect(args.filter((arg) => arg === '--input-history-file')).toHaveLength(1);
+    expect(args[args.indexOf('--input-history-file') + 1]).toBe(path.resolve('/tmp/aider-scoped-settings-test', '.aider-desk/input.history'));
+  });
+
+  it.each([
+    ['--input-history-file custom/history', 'custom/history'],
+    ['--input-history-file=custom/history', 'custom/history'],
+    ['--input-history-file "custom folder/history"', 'custom folder/history'],
+    ['--input-history-file="custom folder/history"', 'custom folder/history'],
+    ['--input-history-file /tmp/shared/history', '/tmp/shared/history'],
+  ])('uses the project root rather than the worktree for %s', async (options, historyFile) => {
+    const { manager } = setup({ options });
+    await manager.start();
+    const args = vi.mocked(spawn).mock.calls[0][1] as string[];
+    expect(vi.mocked(spawn).mock.calls[0][2]?.cwd).toBe('/tmp/aider-scoped-settings-test/task');
+    expect(args.filter((arg) => arg.startsWith('--input-history-file'))).toEqual(['--input-history-file']);
+    expect(args[args.indexOf('--input-history-file') + 1]).toBe(path.resolve('/tmp/aider-scoped-settings-test', historyFile));
   });
 
   it('keeps explicit task auxiliary models', async () => {
