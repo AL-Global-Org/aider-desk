@@ -67,7 +67,7 @@
       "capabilities": [
         "providers"
       ],
-      "installCount": 44
+      "installCount": 45
     },
     {
       "id": "jev",
@@ -141,7 +141,7 @@
         "tools",
         "ui"
       ],
-      "installCount": 84
+      "installCount": 85
     },
     {
       "id": "theme",
@@ -163,7 +163,7 @@
       "capabilities": [
         "modes"
       ],
-      "installCount": 227
+      "installCount": 228
     },
     {
       "id": "protected-paths",
@@ -221,7 +221,7 @@
       "capabilities": [
         "context"
       ],
-      "installCount": 121
+      "installCount": 122
     },
     {
       "id": "learn",
@@ -234,7 +234,7 @@
         "commands",
         "tools"
       ],
-      "installCount": 161
+      "installCount": 162
     },
     {
       "id": "legacy-system-prompt",
@@ -340,7 +340,7 @@
         "context",
         "commands"
       ],
-      "installCount": 128
+      "installCount": 129
     },
     {
       "id": "context-autocompletion-words",
@@ -471,7 +471,7 @@
         "tools",
         "search"
       ],
-      "installCount": 61
+      "installCount": 62
     },
     {
       "id": "seek",
@@ -602,7 +602,7 @@
         "events",
         "ui"
       ],
-      "installCount": 71
+      "installCount": 72
     },
     {
       "id": "codegraph",
@@ -615,7 +615,7 @@
         "tools",
         "search"
       ],
-      "installCount": 159
+      "installCount": 160
     },
     {
       "id": "kanban",
@@ -702,7 +702,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 261
+      "installCount": 262
     },
     {
       "id": "task-scheduler",
