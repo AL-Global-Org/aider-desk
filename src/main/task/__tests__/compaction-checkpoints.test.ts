@@ -69,6 +69,27 @@ afterEach(async () => {
   await fs.rm(projectDir, { recursive: true, force: true });
 });
 
+it.each([
+  { running: true, expected: DefaultTaskState.InProgress },
+  { running: false, expected: DefaultTaskState.Todo },
+])('should keep the stop control available only for a running prompt across clear and undo (running: $running)', async ({ running, expected }) => {
+  const { task, context, fixture } = createTask();
+  fixture.task.state = DefaultTaskState.InProgress;
+  fixture.isPromptRunning.mockReturnValue(running);
+  fixture.updateTask.mockImplementation((updates) => Object.assign(fixture.task, updates));
+  await context.getContextMessages();
+  context.disableAutosave();
+  original.forEach((message) => context.addContextMessage(message));
+
+  await task.clearContext(true);
+  expect(await context.getContextMessages()).toEqual([]);
+  expect.soft(fixture.task.state).toBe(expected);
+
+  expect(await task.undoContextChange()).toBe(true);
+  expect(await context.getContextMessages()).toEqual(original);
+  expect(fixture.task.state).toBe(expected);
+});
+
 describe('durable compaction restore points', () => {
   it.each([
     { compactionLevel: undefined, expectedLevel: 3 },

@@ -3260,8 +3260,9 @@ export class Task {
     });
 
     if (updateTaskState) {
+      const keepRunning = this.task.state === DefaultTaskState.InProgress && this.isPromptRunning();
       await this.updateTask({
-        state: DefaultTaskState.Todo,
+        state: keepRunning ? DefaultTaskState.InProgress : DefaultTaskState.Todo,
         metadata: undefined,
         lastAgentProviderMetadata: null,
       });
