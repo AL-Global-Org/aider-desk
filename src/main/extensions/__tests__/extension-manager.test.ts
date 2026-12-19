@@ -1543,6 +1543,55 @@ describe('ExtensionManager', () => {
 
       expect(result).toEqual([]);
     });
+
+    it('should only query the matching extension when extensionId filter is provided', () => {
+      const getUIComponents1 = vi.fn().mockReturnValue([
+        {
+          id: 'comp-1',
+          placement: 'task-top-bar-left',
+          jsx: '<div>Ext 1</div>',
+        },
+      ]);
+      const getUIComponents2 = vi.fn().mockReturnValue([
+        {
+          id: 'comp-2',
+          placement: 'task-top-bar-left',
+          jsx: '<div>Ext 2</div>',
+        },
+      ]);
+      const getLibraries1 = vi.fn().mockReturnValue({ lib1: 'pkg1' });
+      const getLibraries2 = vi.fn().mockReturnValue({ lib2: 'pkg2' });
+
+      const ext1 = {
+        id: 'ext1',
+        instance: { getUIComponents: getUIComponents1, getUIComponentsLibraries: getLibraries1 },
+        metadata: { name: 'ext1', version: '1.0.0', description: 'Test', author: 'Test' },
+        filePath: '/path/ext1.ts',
+        initialized: true,
+      };
+      const ext2 = {
+        id: 'ext2',
+        instance: { getUIComponents: getUIComponents2, getUIComponentsLibraries: getLibraries2 },
+        metadata: { name: 'ext2', version: '1.0.0', description: 'Test', author: 'Test' },
+        filePath: '/path/ext2.ts',
+        initialized: true,
+      };
+
+      (mockRegistry as ExtensionRegistry).getExtensions = vi.fn().mockReturnValue([ext1, ext2]);
+
+      const components = manager.getUIComponents(undefined, undefined, 'ext2');
+      const libraries = manager.getUIComponentsLibraries(undefined, 'ext2');
+
+      expect(getUIComponents1).not.toHaveBeenCalled();
+      expect(getUIComponents2).toHaveBeenCalledTimes(1);
+      expect(components).toHaveLength(1);
+      expect(components[0].extensionId).toBe('ext2');
+
+      expect(getLibraries1).not.toHaveBeenCalled();
+      expect(getLibraries2).toHaveBeenCalledTimes(1);
+      expect(libraries.get('ext1')).toBeUndefined();
+      expect(libraries.get('ext2')).toEqual({ lib2: 'pkg2' });
+    });
   });
 
   describe('getProviders', () => {

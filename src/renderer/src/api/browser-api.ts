@@ -1721,11 +1721,12 @@ export class BrowserApi implements ApplicationAPI {
     return this.get('/extensions/task-states', { projectDir });
   }
 
-  getExtensionUIComponents(placement?: string, projectDir?: string, taskId?: string): Promise<ExtensionUIComponent[]> {
+  getExtensionUIComponents(placement?: string, projectDir?: string, taskId?: string, extensionId?: string): Promise<ExtensionUIComponent[]> {
     return this.get('/extensions/ui-components', {
       projectDir,
       placement,
       taskId,
+      extensionId,
     });
   }
 

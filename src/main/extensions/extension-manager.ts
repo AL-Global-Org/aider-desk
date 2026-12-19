@@ -1649,7 +1649,7 @@ export class ExtensionManager {
     return [...definitions.values()].sort(compareTaskStates);
   }
 
-  getUIComponents(project?: Project, task?: Task): RegisteredUIComponent[] {
+  getUIComponents(project?: Project, task?: Task, extensionId?: string): RegisteredUIComponent[] {
     const collectedComponents: RegisteredUIComponent[] = [];
     const allExtensions = this.registry.getExtensions(project?.baseDir);
     const extensions = this.filterEnabledExtensions(allExtensions);
@@ -1661,6 +1661,10 @@ export class ExtensionManager {
       }
 
       const { id, instance, metadata } = loaded;
+
+      if (extensionId !== undefined && id !== extensionId) {
+        continue;
+      }
 
       if (!instance.getUIComponents) {
         continue;
@@ -1697,13 +1701,17 @@ export class ExtensionManager {
     return collectedComponents;
   }
 
-  getUIComponentsLibraries(project?: Project): Map<string, Record<string, string>> {
+  getUIComponentsLibraries(project?: Project, extensionId?: string): Map<string, Record<string, string>> {
     const librariesByExtension = new Map<string, Record<string, string>>();
     const allExtensions = this.registry.getExtensions(project?.baseDir);
     const extensions = this.filterEnabledExtensions(allExtensions);
 
     for (const loaded of extensions) {
-      const { instance, initialized, metadata } = loaded;
+      const { id, instance, initialized, metadata } = loaded;
+
+      if (extensionId !== undefined && id !== extensionId) {
+        continue;
+      }
 
       if (!initialized || !instance.getUIComponentsLibraries) {
         continue;

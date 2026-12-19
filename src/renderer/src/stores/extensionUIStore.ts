@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { createWithEqualityFn } from 'zustand/traditional';
 import { shallow } from 'zustand/vanilla/shallow';
@@ -11,12 +12,133 @@ type ComponentBatch = {
 };
 
 const EMPTY_COMPONENTS: ExtensionUIComponent[] = [];
-const pendingComponentBatches = new Map<string, Promise<ComponentBatch | undefined>>();
+const pendingFullBatches = new Map<string, Promise<ComponentBatch | undefined>>();
+const pendingExtensionBatches = new Map<string, Promise<ComponentBatch | undefined>>();
+const activeComponentScopes = new Map<string, number>();
 const SIDEBAR_BADGES_PLACEMENT = 'task-sidebar-item-badges';
 const getComponentsCacheKey = (projectDir?: string, taskId?: string, placement?: string) => JSON.stringify([projectDir, taskId, placement]);
 const getComponentsScope = (key: string) => JSON.parse(key) as [string | null, string | null, string | null];
+const getPendingExtensionKey = (cacheKey: string, extensionId: string) => `${cacheKey}\0${extensionId}`;
+
+const clearPendingExtensionBatches = (cacheKey: string) => {
+  const prefix = `${cacheKey}\0`;
+  for (const key of pendingExtensionBatches.keys()) {
+    if (key.startsWith(prefix)) {
+      pendingExtensionBatches.delete(key);
+    }
+  }
+};
 
 const getRequestedPlacement = (placement?: string) => (placement === SIDEBAR_BADGES_PLACEMENT ? placement : undefined);
+
+const hasActiveSubscribers = (key: string): boolean => {
+  if (activeComponentScopes.has(key)) {
+    return true;
+  }
+  const [projectDir, taskId, placement] = getComponentsScope(key);
+  if (placement === null) {
+    return activeComponentScopes.has(getComponentsCacheKey(projectDir ?? undefined, taskId ?? undefined, SIDEBAR_BADGES_PLACEMENT));
+  }
+  return false;
+};
+
+const areRecordsEqual = (a?: Record<string, string>, b?: Record<string, string>): boolean => {
+  if (a === b) {
+    return true;
+  }
+  if (!a || !b) {
+    return false;
+  }
+  const keysA = Object.keys(a);
+  const keysB = Object.keys(b);
+  if (keysA.length !== keysB.length) {
+    return false;
+  }
+  return keysA.every((key) => Object.prototype.hasOwnProperty.call(b, key) && a[key] === b[key]);
+};
+
+const areMessageFiltersEqual = (a?: ExtensionUIComponent['messageFilter'], b?: ExtensionUIComponent['messageFilter']): boolean => {
+  if (a === b) {
+    return true;
+  }
+  if (!a || !b) {
+    return false;
+  }
+  if (a.serverName !== b.serverName || a.toolName !== b.toolName) {
+    return false;
+  }
+  if (a.types === b.types) {
+    return true;
+  }
+  if (!a.types || !b.types || a.types.length !== b.types.length) {
+    return false;
+  }
+  return a.types.every((type, index) => type === b.types?.[index]);
+};
+
+const areComponentsEqual = (a: ExtensionUIComponent, b: ExtensionUIComponent): boolean =>
+  a === b ||
+  (a.extensionId === b.extensionId &&
+    a.componentId === b.componentId &&
+    a.name === b.name &&
+    a.placement === b.placement &&
+    a.jsx === b.jsx &&
+    a.loadData === b.loadData &&
+    a.noDataCache === b.noDataCache &&
+    areRecordsEqual(a.libraries, b.libraries) &&
+    areMessageFiltersEqual(a.messageFilter, b.messageFilter));
+
+const buildComponentBatch = (incoming: ExtensionUIComponent[], previous?: ComponentBatch): ComponentBatch => {
+  const previousById = new Map<string, ExtensionUIComponent>();
+  if (previous) {
+    for (const component of previous.all) {
+      previousById.set(`${component.extensionId}\0${component.componentId}`, component);
+    }
+  }
+
+  const all = incoming.map((component) => {
+    const existing = previousById.get(`${component.extensionId}\0${component.componentId}`);
+    return existing && areComponentsEqual(existing, component) ? existing : component;
+  });
+
+  if (previous && previous.all.length === all.length && previous.all.every((component, index) => component === all[index])) {
+    return previous;
+  }
+
+  const byPlacement = new Map<string, ExtensionUIComponent[]>();
+  for (const component of all) {
+    const group = byPlacement.get(component.placement);
+    if (group) {
+      group.push(component);
+    } else {
+      byPlacement.set(component.placement, [component]);
+    }
+  }
+
+  if (previous) {
+    for (const [placement, group] of byPlacement.entries()) {
+      const previousGroup = previous.byPlacement.get(placement);
+      if (previousGroup && previousGroup.length === group.length && previousGroup.every((component, index) => component === group[index])) {
+        byPlacement.set(placement, previousGroup);
+      }
+    }
+  }
+
+  return { all, byPlacement };
+};
+
+const mergeExtensionComponents = (
+  previousAll: ExtensionUIComponent[],
+  extensionId: string,
+  extensionComponents: ExtensionUIComponent[],
+): ExtensionUIComponent[] => {
+  const insertIndex = previousAll.findIndex((component) => component.extensionId === extensionId);
+  const retained = previousAll.filter((component) => component.extensionId !== extensionId);
+  if (insertIndex === -1) {
+    return [...retained, ...extensionComponents];
+  }
+  return [...retained.slice(0, insertIndex), ...extensionComponents, ...retained.slice(insertIndex)];
+};
 
 const selectComponents = (batch: ComponentBatch | undefined, placement?: string) =>
   batch && (placement ? (batch.byPlacement.get(placement) ?? EMPTY_COMPONENTS) : batch.all);
@@ -70,8 +192,104 @@ const DEVTOOLS_OPTIONS = {
 };
 
 export const useExtensionUIStore = createWithEqualityFn<ExtensionUIStore>()(
-  devtools(
-    (set, get) => ({
+  devtools((set, get) => {
+    const fetchFullBatch = (
+      api: ExtensionDisplayAPI,
+      cacheKey: string,
+      requestedPlacement: string | undefined,
+      projectDir: string | undefined,
+      taskId: string | undefined,
+      forceRefresh = false,
+    ): Promise<ComponentBatch | undefined> => {
+      if (!forceRefresh) {
+        const existing = pendingFullBatches.get(cacheKey);
+        if (existing) {
+          return existing;
+        }
+      }
+
+      clearPendingExtensionBatches(cacheKey);
+
+      const request = Promise.resolve().then(async () => {
+        try {
+          if (pendingFullBatches.get(cacheKey) !== request) {
+            return undefined;
+          }
+
+          const all = await api.getExtensionUIComponents(requestedPlacement, projectDir, taskId);
+          if (pendingFullBatches.get(cacheKey) !== request) {
+            return undefined;
+          }
+
+          const previous = get().componentsMap.get(cacheKey);
+          const batch = buildComponentBatch(all, previous);
+          if (batch !== previous) {
+            set((state) => ({ componentsMap: new Map(state.componentsMap).set(cacheKey, batch) }));
+          }
+          return batch;
+        } catch (error) {
+          // eslint-disable-next-line no-console
+          console.error('Failed to load extension UI components:', error);
+          return undefined;
+        } finally {
+          if (pendingFullBatches.get(cacheKey) === request) {
+            pendingFullBatches.delete(cacheKey);
+          }
+        }
+      });
+
+      pendingFullBatches.set(cacheKey, request);
+      return request;
+    };
+
+    const fetchExtensionBatch = (
+      api: ExtensionDisplayAPI,
+      cacheKey: string,
+      requestedPlacement: string | undefined,
+      projectDir: string | undefined,
+      taskId: string | undefined,
+      extensionId: string,
+    ): Promise<ComponentBatch | undefined> => {
+      const pendingKey = getPendingExtensionKey(cacheKey, extensionId);
+
+      const request = Promise.resolve().then(async () => {
+        try {
+          if (pendingExtensionBatches.get(pendingKey) !== request) {
+            return undefined;
+          }
+
+          const extensionComponents = await api.getExtensionUIComponents(requestedPlacement, projectDir, taskId, extensionId);
+          if (pendingExtensionBatches.get(pendingKey) !== request) {
+            return undefined;
+          }
+
+          const previous = get().componentsMap.get(cacheKey);
+          if (!previous) {
+            return undefined;
+          }
+
+          const mergedAll = mergeExtensionComponents(previous.all, extensionId, extensionComponents);
+          const batch = buildComponentBatch(mergedAll, previous);
+          if (batch !== previous) {
+            set((state) => ({ componentsMap: new Map(state.componentsMap).set(cacheKey, batch) }));
+          }
+          return batch;
+        } catch (error) {
+          // eslint-disable-next-line no-console
+          console.error(`Failed to reload extension UI components for ${extensionId}:`, error);
+          return undefined;
+        } finally {
+          if (pendingExtensionBatches.get(pendingKey) === request) {
+            pendingExtensionBatches.delete(pendingKey);
+          }
+        }
+      });
+
+      pendingExtensionBatches.set(pendingKey, request);
+      return request;
+    };
+
+    return {
       componentsMap: new Map(),
       dataMap: new Map(),
       dataLoadedMap: new Map(),
@@ -85,44 +303,7 @@ export const useExtensionUIStore = createWithEqualityFn<ExtensionUIStore>()(
 
         const requestedPlacement = getRequestedPlacement(placement);
         const cacheKey = getComponentsCacheKey(projectDir, taskId, requestedPlacement);
-        let pending = pendingComponentBatches.get(cacheKey);
-        if (!pending) {
-          const request = Promise.resolve().then(async () => {
-            try {
-              if (pendingComponentBatches.get(cacheKey) !== request) {
-                return undefined;
-              }
-
-              const all = await api.getExtensionUIComponents(requestedPlacement, projectDir, taskId);
-              if (pendingComponentBatches.get(cacheKey) !== request) {
-                return undefined;
-              }
-
-              const byPlacement = new Map<string, ExtensionUIComponent[]>();
-              for (const component of all) {
-                const group = byPlacement.get(component.placement);
-                if (group) {
-                  group.push(component);
-                } else {
-                  byPlacement.set(component.placement, [component]);
-                }
-              }
-              const batch = { all, byPlacement };
-              set((state) => ({ componentsMap: new Map(state.componentsMap).set(cacheKey, batch) }));
-              return batch;
-            } catch (error) {
-              // eslint-disable-next-line no-console
-              console.error('Failed to load extension UI components:', error);
-              return undefined;
-            } finally {
-              if (pendingComponentBatches.get(cacheKey) === request) {
-                pendingComponentBatches.delete(cacheKey);
-              }
-            }
-          });
-          pendingComponentBatches.set(cacheKey, request);
-          pending = request;
-        }
+        const pending = fetchFullBatch(api, cacheKey, requestedPlacement, projectDir, taskId);
 
         return selectComponents(await pending, placement) ?? EMPTY_COMPONENTS;
       },
@@ -210,23 +391,57 @@ export const useExtensionUIStore = createWithEqualityFn<ExtensionUIStore>()(
           const [projectDir, taskId] = getComponentsScope(key);
           return (data.projectDir === undefined || data.projectDir === projectDir) && (data.taskId === undefined || data.taskId === taskId);
         };
-        const pendingKeys = [...pendingComponentBatches.keys()].filter(matchesScope);
-        pendingKeys.forEach((key) => pendingComponentBatches.delete(key));
 
-        const componentsMap = new Map(get().componentsMap);
-        for (const key of componentsMap.keys()) {
-          if (matchesScope(key)) {
-            componentsMap.delete(key);
+        const matchingPendingFullKeys = [...pendingFullBatches.keys()].filter(matchesScope);
+        const matchingCachedKeys = [...get().componentsMap.keys()].filter(matchesScope);
+        const allMatchingKeys = new Set([...matchingPendingFullKeys, ...matchingCachedKeys]);
+
+        const keysToDelete: string[] = [];
+        const fullReloadKeys: string[] = [];
+        const targetedReloadKeys: string[] = [];
+
+        for (const key of allMatchingKeys) {
+          const hasPendingFull = pendingFullBatches.has(key);
+          const hasCached = get().componentsMap.has(key);
+          const isSubscribed = hasActiveSubscribers(key);
+
+          if (!isSubscribed && !hasPendingFull) {
+            keysToDelete.push(key);
+            continue;
+          }
+
+          if (data.extensionId !== undefined && hasCached && !hasPendingFull) {
+            targetedReloadKeys.push(key);
+          } else {
+            fullReloadKeys.push(key);
           }
         }
-        if (componentsMap.size !== get().componentsMap.size) {
-          set({ componentsMap });
+
+        for (const key of keysToDelete) {
+          pendingFullBatches.delete(key);
+          clearPendingExtensionBatches(key);
         }
 
-        // Consumers of an in-flight batch already see undefined, so invalidating alone would not restart their effects.
-        for (const key of pendingKeys) {
+        if (keysToDelete.length > 0) {
+          set((state) => {
+            const componentsMap = new Map(state.componentsMap);
+            for (const key of keysToDelete) {
+              componentsMap.delete(key);
+            }
+            return { componentsMap };
+          });
+        }
+
+        for (const key of fullReloadKeys) {
           const [projectDir, taskId, placement] = getComponentsScope(key);
-          void get().loadComponents(api, placement ?? undefined, projectDir ?? undefined, taskId ?? undefined);
+          void fetchFullBatch(api, key, placement ?? undefined, projectDir ?? undefined, taskId ?? undefined, true);
+        }
+
+        if (data.extensionId !== undefined) {
+          for (const key of targetedReloadKeys) {
+            const [projectDir, taskId, placement] = getComponentsScope(key);
+            void fetchExtensionBatch(api, key, placement ?? undefined, projectDir ?? undefined, taskId ?? undefined, data.extensionId);
+          }
         }
       },
 
@@ -279,8 +494,10 @@ export const useExtensionUIStore = createWithEqualityFn<ExtensionUIStore>()(
       cleanupTaskCache: (projectDir, taskId) => {
         const cacheKey = getComponentsCacheKey(projectDir, taskId);
         const badgesKey = getComponentsCacheKey(projectDir, taskId, SIDEBAR_BADGES_PLACEMENT);
-        pendingComponentBatches.delete(cacheKey);
-        pendingComponentBatches.delete(badgesKey);
+        pendingFullBatches.delete(cacheKey);
+        pendingFullBatches.delete(badgesKey);
+        clearPendingExtensionBatches(cacheKey);
+        clearPendingExtensionBatches(badgesKey);
         set((state) => {
           const taskSuffix = `:${taskId}`;
           const projectPattern = `:${projectDir}:`;
@@ -303,9 +520,15 @@ export const useExtensionUIStore = createWithEqualityFn<ExtensionUIStore>()(
 
       cleanupProjectCache: (projectDir) => {
         const matchesProject = (key: string) => getComponentsScope(key)[0] === projectDir;
-        for (const key of pendingComponentBatches.keys()) {
+        for (const key of pendingFullBatches.keys()) {
           if (matchesProject(key)) {
-            pendingComponentBatches.delete(key);
+            pendingFullBatches.delete(key);
+          }
+        }
+        for (const key of pendingExtensionBatches.keys()) {
+          const cacheKey = key.slice(0, key.indexOf('\0'));
+          if (matchesProject(cacheKey)) {
+            pendingExtensionBatches.delete(key);
           }
         }
         set((state) => {
@@ -329,9 +552,8 @@ export const useExtensionUIStore = createWithEqualityFn<ExtensionUIStore>()(
           return { componentsMap: newComponentsMap, dataMap: newDataMap, dataLoadedMap: newDataLoadedMap };
         });
       },
-    }),
-    DEVTOOLS_OPTIONS,
-  ),
+    };
+  }, DEVTOOLS_OPTIONS),
   shallow,
 );
 
@@ -359,6 +581,19 @@ export const getExtensionComponentData = (extensionId: string, componentId: stri
 
 // Selector hooks for optimized re-renders
 export const useExtensionComponents = (placement?: string, projectDir?: string, taskId?: string): ExtensionUIComponent[] | undefined => {
+  useEffect(() => {
+    const cacheKey = getComponentsCacheKey(projectDir, taskId, getRequestedPlacement(placement));
+    activeComponentScopes.set(cacheKey, (activeComponentScopes.get(cacheKey) ?? 0) + 1);
+    return () => {
+      const count = (activeComponentScopes.get(cacheKey) ?? 0) - 1;
+      if (count <= 0) {
+        activeComponentScopes.delete(cacheKey);
+      } else {
+        activeComponentScopes.set(cacheKey, count);
+      }
+    };
+  }, [placement, projectDir, taskId]);
+
   return useExtensionUIStore(useShallow((state) => getCachedComponents(state.componentsMap, placement, projectDir, taskId)));
 };
 

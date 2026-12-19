@@ -1559,12 +1559,12 @@ export class EventsHandler {
     return mergeTaskStateDefinitions(this.extensionManager.getTaskStateDefinitions(project));
   }
 
-  getUIComponents(placement?: string, projectDir?: string, taskId?: string): ExtensionUIComponent[] {
+  getUIComponents(placement?: string, projectDir?: string, taskId?: string, extensionId?: string): ExtensionUIComponent[] {
     const project = projectDir ? this.projectManager.getProject(projectDir) : undefined;
     const task = taskId && project ? (project.getTask(taskId) ?? undefined) : undefined;
-    const components = this.extensionManager.getUIComponents(project, task);
+    const components = this.extensionManager.getUIComponents(project, task, extensionId);
     const filtered = placement ? components.filter((c) => c.component.placement === placement) : components;
-    const librariesByExtension = this.extensionManager.getUIComponentsLibraries(project);
+    const librariesByExtension = this.extensionManager.getUIComponentsLibraries(project, extensionId);
 
     return filtered.map((c) => ({
       extensionId: c.extensionId,

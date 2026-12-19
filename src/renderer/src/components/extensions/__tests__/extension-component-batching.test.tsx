@@ -98,15 +98,123 @@ describe('batched extension component discovery', () => {
     expect(api.getExtensionUIComponents).toHaveBeenCalledTimes(2);
     expect(api.getExtensionUIComponents).toHaveBeenCalledWith('task-sidebar-item-badges', '/project', 'row');
 
-    api.getExtensionUIComponents.mockResolvedValueOnce([added, moved]);
+    api.getExtensionUIComponents.mockResolvedValueOnce([added]);
     emit({ extensionId: 'new-extension', projectDir: '/project', taskId: 'active', reloadComponents: true });
-    await waitFor(() => expect(result.current).toEqual({ toolbar: [added], status: [moved], badge: [badge] }));
+    await waitFor(() => expect(result.current).toEqual({ toolbar: [old, added], status: [], badge: [badge] }));
     expect(api.getExtensionUIComponents).toHaveBeenCalledTimes(3);
+    expect(api.getExtensionUIComponents).toHaveBeenLastCalledWith(undefined, '/project', 'active', 'new-extension');
+
+    api.getExtensionUIComponents.mockResolvedValueOnce([moved]);
+    emit({ extensionId: 'example', projectDir: '/project', taskId: 'active', reloadComponents: true });
+    await waitFor(() => expect(result.current).toEqual({ toolbar: [added], status: [moved], badge: [badge] }));
+    expect(api.getExtensionUIComponents).toHaveBeenCalledTimes(4);
+    expect(api.getExtensionUIComponents).toHaveBeenLastCalledWith(undefined, '/project', 'active', 'example');
 
     api.getExtensionUIComponents.mockResolvedValueOnce([]);
     emit({ projectDir: '/project', taskId: 'active', reloadComponents: true });
     await waitFor(() => expect(result.current).toEqual({ toolbar: [], status: [], badge: [badge] }));
-    expect(api.getExtensionUIComponents).toHaveBeenCalledTimes(4);
+    expect(api.getExtensionUIComponents).toHaveBeenCalledTimes(5);
+  });
+
+  it('keeps existing components mounted during reload and preserves references for unchanged components', async () => {
+    const { api, wrapper, emit } = setup();
+    const stableToolbar: ExtensionUIComponent = {
+      ...component('task-top-bar-left', 'stable'),
+      extensionId: 'ext-a',
+      loadData: true,
+      noDataCache: true,
+    };
+    const otherStatus: ExtensionUIComponent = {
+      ...component('task-status-bar-left', 'status-a'),
+      extensionId: 'ext-a',
+    };
+    const reloadable: ExtensionUIComponent = {
+      ...component('task-top-bar-left', 'dynamic'),
+      extensionId: 'ext-b',
+      jsx: '<div>v1</div>',
+    };
+    const updatedReloadable: ExtensionUIComponent = {
+      ...reloadable,
+      jsx: '<div>v2</div>',
+    };
+
+    const reloadDeferred = deferred<ExtensionUIComponent[]>();
+    api.getExtensionUIComponents.mockResolvedValueOnce([stableToolbar, otherStatus, reloadable]).mockReturnValueOnce(reloadDeferred.promise);
+
+    const { result } = renderHook(
+      () => ({
+        toolbar: useExtensionComponentsWrapper({ placement: 'task-top-bar-left' }).components,
+        status: useExtensionComponentsWrapper({ placement: 'task-status-bar-left' }).components,
+      }),
+      { wrapper },
+    );
+
+    await waitFor(() => expect(result.current).toEqual({ toolbar: [stableToolbar, reloadable], status: [otherStatus] }));
+    await waitFor(() => expect(api.getUIExtensionData).toHaveBeenCalledTimes(1));
+
+    const initialToolbarComponent = result.current.toolbar?.[0];
+    const initialStatusArray = result.current.status;
+
+    // Trigger targeted reload for ext-b while response is still pending
+    emit({ extensionId: 'ext-b', projectDir: '/project', reloadComponents: true });
+
+    // Components must stay mounted (not flip to undefined or empty) while reloading
+    expect(result.current.toolbar).toEqual([stableToolbar, reloadable]);
+    expect(result.current.status).toBe(initialStatusArray);
+
+    await act(async () => reloadDeferred.resolve([updatedReloadable]));
+
+    await waitFor(() => expect(result.current.toolbar).toEqual([stableToolbar, updatedReloadable]));
+    // Unchanged sibling component and unaffected placement keep exact references
+    expect(result.current.toolbar?.[0]).toBe(initialToolbarComponent);
+    expect(result.current.status).toBe(initialStatusArray);
+    // Unchanged noDataCache sibling must not re-fetch its data
+    expect(api.getUIExtensionData).toHaveBeenCalledTimes(1);
+  });
+
+  it('supports concurrent targeted reloads for different extensions and discards stale responses', async () => {
+    const { api, wrapper, emit } = setup();
+    const compA1: ExtensionUIComponent = { ...component('task-top-bar-left', 'a'), extensionId: 'ext-a', jsx: '<div>a1</div>' };
+    const compB1: ExtensionUIComponent = { ...component('task-status-bar-left', 'b'), extensionId: 'ext-b', jsx: '<div>b1</div>' };
+    const compAStale: ExtensionUIComponent = { ...compA1, jsx: '<div>a-stale</div>' };
+    const compAFresh: ExtensionUIComponent = { ...compA1, jsx: '<div>a-fresh</div>' };
+    const compB2: ExtensionUIComponent = { ...compB1, jsx: '<div>b2</div>' };
+
+    const deferredAStale = deferred<ExtensionUIComponent[]>();
+    const deferredB = deferred<ExtensionUIComponent[]>();
+    const deferredAFresh = deferred<ExtensionUIComponent[]>();
+
+    api.getExtensionUIComponents
+      .mockResolvedValueOnce([compA1, compB1])
+      .mockReturnValueOnce(deferredAStale.promise)
+      .mockReturnValueOnce(deferredB.promise)
+      .mockReturnValueOnce(deferredAFresh.promise);
+
+    const { result } = renderHook(
+      () => ({
+        toolbar: useExtensionComponentsWrapper({ placement: 'task-top-bar-left' }).components,
+        status: useExtensionComponentsWrapper({ placement: 'task-status-bar-left' }).components,
+      }),
+      { wrapper },
+    );
+
+    await waitFor(() => expect(result.current).toEqual({ toolbar: [compA1], status: [compB1] }));
+
+    emit({ extensionId: 'ext-a', projectDir: '/project', reloadComponents: true });
+    await waitFor(() => expect(api.getExtensionUIComponents).toHaveBeenCalledTimes(2));
+
+    emit({ extensionId: 'ext-b', projectDir: '/project', reloadComponents: true });
+    emit({ extensionId: 'ext-a', projectDir: '/project', reloadComponents: true });
+    await waitFor(() => expect(api.getExtensionUIComponents).toHaveBeenCalledTimes(4));
+
+    await act(async () => {
+      deferredB.resolve([compB2]);
+      deferredAFresh.resolve([compAFresh]);
+    });
+    await waitFor(() => expect(result.current).toEqual({ toolbar: [compAFresh], status: [compB2] }));
+
+    await act(async () => deferredAStale.resolve([compAStale]));
+    expect(result.current).toEqual({ toolbar: [compAFresh], status: [compB2] });
   });
 
   it('invalidates project discovery without invalidating global or other project scopes', async () => {

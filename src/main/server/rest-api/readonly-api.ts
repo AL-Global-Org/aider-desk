@@ -20,7 +20,8 @@ const TaskQuerySchema = ProjectQuerySchema.extend({
 });
 
 const ComponentsQuerySchema = TaskQuerySchema.extend({
-  placement: z.string().min(1),
+  placement: z.string().min(1).optional(),
+  extensionId: z.string().min(1).optional(),
 });
 
 const ComponentQuerySchema = TaskQuerySchema.extend({
@@ -189,7 +190,7 @@ export class ReadonlyApi extends BaseApi {
         if (!parsed || !this.resolveProject(parsed.projectDir, res) || !this.validateTask(parsed.projectDir, parsed.taskId, res)) {
           return;
         }
-        res.status(200).json(this.eventsHandler.getUIComponents(parsed.placement, parsed.projectDir, parsed.taskId));
+        res.status(200).json(this.eventsHandler.getUIComponents(parsed.placement, parsed.projectDir, parsed.taskId, parsed.extensionId));
       }),
     );
 

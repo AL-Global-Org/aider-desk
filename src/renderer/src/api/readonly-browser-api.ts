@@ -113,9 +113,9 @@ export class ReadonlyBrowserApi implements ExtensionDisplayAPI {
     return response.data;
   }
 
-  async getExtensionUIComponents(placement?: string, projectDir?: string, taskId?: string): Promise<ExtensionUIComponent[]> {
+  async getExtensionUIComponents(placement?: string, projectDir?: string, taskId?: string, extensionId?: string): Promise<ExtensionUIComponent[]> {
     const response = await this.client.get<ExtensionUIComponent[]>('/extensions/ui-components', {
-      params: { projectDir: projectDir ?? this.projectDir, placement, taskId },
+      params: { projectDir: projectDir ?? this.projectDir, placement, taskId, extensionId },
     });
     response.data.forEach((component) => {
       Object.values(component.libraries ?? {}).forEach((spec) => this.libraryTaskIds.set(spec, taskId));

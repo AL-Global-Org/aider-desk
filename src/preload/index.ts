@@ -182,8 +182,8 @@ const api: ApplicationAPI = {
     ipcRenderer.invoke('update-extension', extensionId, repositoryUrl, projectDir),
   reloadExtension: (filePath: string, projectDir?: string) => ipcRenderer.invoke('reload-extension', filePath, projectDir),
   getTaskStateDefinitions: (projectDir?: string) => ipcRenderer.invoke('get-task-state-definitions', projectDir),
-  getExtensionUIComponents: (placement?: string, projectDir?: string, taskId?: string) =>
-    ipcRenderer.invoke('get-extension-ui-components', placement, projectDir, taskId),
+  getExtensionUIComponents: (placement?: string, projectDir?: string, taskId?: string, extensionId?: string) =>
+    ipcRenderer.invoke('get-extension-ui-components', placement, projectDir, taskId, extensionId),
   getUIExtensionData: (extensionId: string, componentId: string, projectDir?: string, taskId?: string) =>
     ipcRenderer.invoke('get-extension-ui-data', extensionId, componentId, projectDir, taskId),
   executeUIExtensionAction: (extensionId: string, componentId: string, action: string, args: unknown[], projectDir?: string, taskId?: string) =>

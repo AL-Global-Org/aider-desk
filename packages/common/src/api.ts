@@ -222,7 +222,7 @@ export interface ApplicationAPI {
   updateExtension: (extensionId: string, repositoryUrl: string, projectDir?: string) => Promise<ExtensionOperationResult>;
   reloadExtension: (filePath: string, projectDir?: string) => Promise<boolean>;
   getTaskStateDefinitions: (projectDir?: string) => Promise<TaskStateDefinition[]>;
-  getExtensionUIComponents: (placement?: string, projectDir?: string, taskId?: string) => Promise<ExtensionUIComponent[]>;
+  getExtensionUIComponents: (placement?: string, projectDir?: string, taskId?: string, extensionId?: string) => Promise<ExtensionUIComponent[]>;
   getUIExtensionData: (extensionId: string, componentId: string, projectDir?: string, taskId?: string) => Promise<unknown>;
   executeUIExtensionAction: (
     extensionId: string,

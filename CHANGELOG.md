@@ -20,6 +20,7 @@
 - fixed tool messages occasionally showing the generic "Extensions: <tool>" label during streaming instead of the specialized tool component (e.g. BashToolMessage); tool messages now self-heal their server/tool name when the result arrives
 - moved input history into `.aider-desk/input.history` so it is covered by the existing `.aider-desk/` gitignore mechanism even when only using Agent mode, with automatic migration of the legacy `.aider.input.history` file and support for user-configured `--input-history-file` overrides
 - fixed clearing chat or undoing a context change resetting a running task's state to Todo, which hid the stop control; running tasks now stay interruptible across clear and undo
+- fixed extension UI components briefly disappearing and reinitializing when a task is updated or an extension triggers a UI reload; reloads now refresh in place without unmounting unchanged components and only query the target extension when specified
 
 ## [0.96.0]
 
