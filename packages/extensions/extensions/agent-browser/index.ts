@@ -7,9 +7,8 @@ import { basename, dirname, isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import type { Extension, ExtensionContext, SkillDefinition, ToolDefinition, ToolResult, UIComponentDefinition } from '../../extensions.d.ts';
-import { z } from 'zod';
-
 import { buildSessionArgs as buildSessionArgsForCommands, getDefaultSessionName } from './session';
+import { z } from 'zod';
 
 const __moduleDir = dirname(fileURLToPath(import.meta.url));
 const SKILLS_DIR = join(__moduleDir, 'skills');
@@ -21,6 +20,31 @@ const RESOLUTION_RETRY_AFTER_MS = 60_000;
 const DEFAULT_COMMAND_TIMEOUT_MS = 120_000;
 const CLOSE_TIMEOUT_MS = 30_000;
 const INSTALL_TIMEOUT_MS = 900_000;
+const VIEWPORT_SECTION_ID = 'agent-browser-viewport-section';
+
+type StreamStatus = { port: number; enabled: boolean; browserConnected: boolean };
+
+const getStreamStatus = async (context: ExtensionContext): Promise<StreamStatus | null> => {
+  const resolution = resolveCliBinary();
+  if (!resolution.binary) {
+    return null;
+  }
+  try {
+    const runArgs = buildSessionArgs(context, ['stream', 'status', '--json'], undefined);
+    const result = await runCli(resolution.binary, runArgs, CLI_LOOKUP_TIMEOUT_MS, undefined);
+    if (result.code !== 0) {
+      return null;
+    }
+    const parsed = JSON.parse(result.stdout) as { data?: { port?: number; enabled?: boolean; connected?: boolean } };
+    const data = parsed.data;
+    if (!data || typeof data.port !== 'number') {
+      return null;
+    }
+    return { port: data.port, enabled: Boolean(data.enabled), browserConnected: Boolean(data.connected) };
+  } catch {
+    return null;
+  }
+};
 
 const INSTALL_HINT =
   '\n\nHint: the browser does not seem to be installed yet. Call `agent_browser_execute` with {"args": ["install"]} to download Chrome for Testing (may take several minutes), then retry.';
@@ -387,7 +411,7 @@ const getSkillSourceDirs = (): string[] => {
 
 const metadata = {
   name: 'Agent Browser',
-  version: '1.1.0',
+  version: '1.2.0',
   description:
     'Browser automation for agents via the agent-browser CLI: navigate, snapshot pages as accessibility trees with element refs, click, fill, screenshot, and run any CLI command. Uses a globally installed agent-browser when available, otherwise the CLI bundled with this extension, and ships version-fresh agent-browser skills.',
   author: 'wladimiiir',
@@ -412,7 +436,15 @@ export default class AgentBrowserExtension implements Extension {
   getUIComponents(): UIComponentDefinition[] {
     const genericToolJsx = readFileSync(join(__moduleDir, 'AgentBrowserToolMessage.jsx'), 'utf-8');
     const screenshotJsx = readFileSync(join(__moduleDir, 'AgentBrowserScreenshotToolMessage.jsx'), 'utf-8');
+    const viewportJsx = readFileSync(join(__moduleDir, 'AgentBrowserViewportSection.jsx'), 'utf-8');
     return [
+      {
+        id: VIEWPORT_SECTION_ID,
+        placement: 'workspace-section',
+        name: 'Agent Browser',
+        loadData: true,
+        jsx: viewportJsx,
+      },
       {
         id: 'agent-browser-screenshot-tool-message',
         placement: 'task-message',
@@ -523,6 +555,26 @@ export default class AgentBrowserExtension implements Extension {
         INSTALL_TIMEOUT_MS,
       ),
     ];
+  }
+
+  async getUIExtensionData(componentId: string, context: ExtensionContext): Promise<unknown> {
+    if (componentId === VIEWPORT_SECTION_ID) {
+      const stream = await getStreamStatus(context);
+      return {
+        sessionName: getSessionName(context),
+        port: stream?.port ?? 0,
+        browserConnected: stream?.browserConnected ?? false,
+      };
+    }
+    return undefined;
+  }
+
+  async executeUIExtensionAction(componentId: string, action: string, _args: unknown[], context: ExtensionContext): Promise<unknown> {
+    if (componentId === VIEWPORT_SECTION_ID && action === 'status') {
+      const stream = await getStreamStatus(context);
+      return { port: stream?.port ?? 0, browserConnected: stream?.browserConnected ?? false };
+    }
+    return { success: false, error: `Unknown action: ${action}` };
   }
 
   getSkills(context: ExtensionContext): SkillDefinition[] {

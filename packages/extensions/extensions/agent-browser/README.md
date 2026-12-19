@@ -41,6 +41,10 @@ npm install -g agent-browser && agent-browser install
 
 The screenshot tool saves to `agent-browser-screenshots/` inside the task's data directory (`.aider-desk/tasks/<task id>/`), outside the working tree. Pass an optional `filename` (for example, `homepage.png`), not a path. If the filename has no extension, `.png` is added; if omitted, the tool generates a timestamped filename.
 
+The Workspace sidebar gets an **Agent Browser** section (`workspace-section` placement): a viewport-only live view of the task's own browser session. It connects directly to the session's WebSocket stream server (discovered via `agent-browser stream status --session <name> --json`), renders JPEG frames on a canvas (capped at 15 fps), auto-reconnects, and polls for the session until the agent launches the browser. Read-only for now (no input forwarding).
+
+![Agent Browser workspace section](https://raw.githubusercontent.com/magiksoft/aider-desk/refs/heads/main/packages/extensions/extensions/agent-browser/screenshot.png)
+
 All `agent_browser_*` tool messages are rendered with custom task-message components. The `agent_browser_screenshot` component shows the saved file path and the screenshot image inline (click to enlarge); the other tools (`open`, `snapshot`, `click`, `fill`, `close`, `execute`, `install`) share one component that shows a tool-specific title, arg summary rows (URL, selector, command, session, …) and the CLI output in a scrollable code block. The screenshot image is also attached to the tool result itself (`media` part), so the model can analyze it immediately without reading the file from disk.
 
 ## Skills
