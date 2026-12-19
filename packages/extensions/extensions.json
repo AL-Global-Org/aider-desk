@@ -67,7 +67,7 @@
       "capabilities": [
         "providers"
       ],
-      "installCount": 43
+      "installCount": 44
     },
     {
       "id": "jev",
@@ -79,7 +79,7 @@
       "capabilities": [
         "tools"
       ],
-      "installCount": 32
+      "installCount": 33
     },
     {
       "id": "binary-files",
@@ -163,7 +163,7 @@
       "capabilities": [
         "modes"
       ],
-      "installCount": 226
+      "installCount": 227
     },
     {
       "id": "protected-paths",
@@ -234,7 +234,7 @@
         "commands",
         "tools"
       ],
-      "installCount": 160
+      "installCount": 161
     },
     {
       "id": "legacy-system-prompt",
@@ -340,7 +340,7 @@
         "context",
         "commands"
       ],
-      "installCount": 127
+      "installCount": 128
     },
     {
       "id": "context-autocompletion-words",
@@ -365,7 +365,7 @@
         "tools",
         "code-intelligence"
       ],
-      "installCount": 140
+      "installCount": 141
     },
     {
       "id": "plannotator",
@@ -615,7 +615,7 @@
         "tools",
         "search"
       ],
-      "installCount": 158
+      "installCount": 159
     },
     {
       "id": "kanban",
@@ -678,7 +678,7 @@
         "security",
         "commands"
       ],
-      "installCount": 79
+      "installCount": 80
     },
     {
       "id": "git-log",
@@ -690,7 +690,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 90
+      "installCount": 91
     },
     {
       "id": "skill-gallery",
@@ -702,7 +702,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 260
+      "installCount": 261
     },
     {
       "id": "task-scheduler",
@@ -728,7 +728,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 251
+      "installCount": 252
     },
     {
       "id": "dbx",
