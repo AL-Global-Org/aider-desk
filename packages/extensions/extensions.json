@@ -67,7 +67,7 @@
       "capabilities": [
         "providers"
       ],
-      "installCount": 40
+      "installCount": 41
     },
     {
       "id": "jev",
@@ -141,7 +141,7 @@
         "tools",
         "ui"
       ],
-      "installCount": 82
+      "installCount": 83
     },
     {
       "id": "theme",
@@ -163,7 +163,7 @@
       "capabilities": [
         "modes"
       ],
-      "installCount": 221
+      "installCount": 223
     },
     {
       "id": "protected-paths",
@@ -392,7 +392,7 @@
       "capabilities": [
         "tools"
       ],
-      "installCount": 67
+      "installCount": 68
     },
     {
       "id": "ui-placement-demo",
@@ -500,7 +500,7 @@
       "capabilities": [
         "metrics"
       ],
-      "installCount": 199
+      "installCount": 200
     },
     {
       "id": "verifier",
@@ -716,7 +716,7 @@
         "commands",
         "events"
       ],
-      "installCount": 59
+      "installCount": 60
     },
     {
       "id": "reasoning-selector",
@@ -728,7 +728,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 247
+      "installCount": 248
     },
     {
       "id": "dbx",
