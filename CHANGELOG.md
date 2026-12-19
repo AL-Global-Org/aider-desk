@@ -17,6 +17,7 @@
 - fixed agent model selected during onboarding being silently replaced with the first provider's model on later steps (provider broadcasts reset unsaved profile edits), onboarding now persists chosen settings after each step
 - added image support to Save Prompt: pasted images are now stored with the saved prompt, kept when editing or resuming the task, and preserved when resuming saved custom commands
 - fixed OpenCode Go provider failing in Aider ask/code modes with missing `x-opencode-session` header (session ID is now applied to Aider requests)
+- fixed tool messages occasionally showing the generic "Extensions: <tool>" label during streaming instead of the specialized tool component (e.g. BashToolMessage); tool messages now self-heal their server/tool name when the result arrives
 
 ## [0.96.0]
 

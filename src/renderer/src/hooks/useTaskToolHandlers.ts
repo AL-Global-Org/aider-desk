@@ -128,14 +128,15 @@ export const useTaskToolHandlers = (baseDir: string, taskId: string) => {
         if (toolMessage) {
           const updatedMessages = [...prevMessages];
           updatedMessages[toolMessageIndex] = {
-            ...createNewToolMessage(),
             ...toolMessage,
+            ...createNewToolMessage(),
             args: args || toolMessage.args,
             content: response || '',
             usageReport,
             promptContext,
             finished,
             isStreaming: false,
+            timestamp: toolMessage.timestamp,
           } as ToolMessage;
           return updatedMessages;
         } else {
