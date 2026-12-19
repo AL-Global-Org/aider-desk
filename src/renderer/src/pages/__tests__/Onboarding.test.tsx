@@ -1,7 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AgentProfile, Model, ProjectData, ProviderProfile, SettingsData } from '@common/types';
-
 import { DEFAULT_AGENT_PROFILE, DEFAULT_PROVIDER_MODELS } from '@common/agent';
 
 import { Onboarding } from '../Onboarding';
@@ -185,9 +184,7 @@ describe('Onboarding', () => {
         expect.objectContaining({ id: DEFAULT_AGENT_PROFILE.id, provider: 'provider', model: DEFAULT_PROVIDER_MODELS.anthropic }),
       ),
     );
-    expect(mocks.saveSettings).toHaveBeenCalledWith(
-      expect.objectContaining({ taskSettings: expect.objectContaining({ defaultProjectMode: 'agent' }) }),
-    );
+    expect(mocks.saveSettings).toHaveBeenCalledWith(expect.objectContaining({ taskSettings: expect.objectContaining({ defaultProjectMode: 'agent' }) }));
     expect(mocks.trackOnboarding).not.toHaveBeenCalledWith({ type: 'finish' });
   });
 
