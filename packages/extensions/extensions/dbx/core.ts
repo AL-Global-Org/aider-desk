@@ -118,7 +118,7 @@ export const ensureDbxRunning = async (
     lastError = null;
     context.log(`[dbx] DBX container started at ${getContainerUrl()}`, 'info');
     if (networks.length > 0) {
-      await connectContainerToNetworks(started.getId(), networks, context.log);
+      await connectContainerToNetworks(started.getId(), networks, context.log.bind(context));
     }
     return started;
   })();

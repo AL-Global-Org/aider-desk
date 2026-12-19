@@ -41,7 +41,7 @@ const DEFAULT_CONFIG: DbxConfig = {
 export default class DbxExtension implements Extension {
   static metadata = {
     name: 'DBX',
-    version: '1.0.1',
+    version: '1.0.2',
     description: 'DBX database client UI running in a local testcontainers-backed container, embedded in a modal',
     author: 'wladimiiir',
     iconUrl: 'https://raw.githubusercontent.com/magiksoft/aider-desk/refs/heads/main/packages/extensions/extensions/dbx/icon.png',
