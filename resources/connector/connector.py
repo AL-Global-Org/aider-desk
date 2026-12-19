@@ -132,7 +132,12 @@ def update_model_params(models_info, model):
   task_id = os.environ.get("TASK_ID")
   openai_base = os.environ.get("OPENAI_API_BASE", "")
   anthropic_base = os.environ.get("ANTHROPIC_BASE_URL", "")
-  if task_id and ("opencode.ai/zen/go" in openai_base or "opencode.ai/zen/go" in anthropic_base):
+  if task_id and (
+    "opencode.ai/zen/go" in openai_base
+    or "opencode.ai/inference/go" in openai_base
+    or "opencode.ai/zen/go" in anthropic_base
+    or "opencode.ai/inference/go" in anthropic_base
+  ):
     if model.extra_params is None:
       model.extra_params = {}
     extra_headers = model.extra_params.setdefault("extra_headers", {})
