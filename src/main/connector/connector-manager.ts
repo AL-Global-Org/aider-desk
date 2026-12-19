@@ -91,6 +91,8 @@ export class ConnectorManager {
         origin: createCorsOriginValidator(this.store),
         methods: ['GET', 'POST'],
       },
+      // ws only applies the outbound threshold when server context takeover is disabled.
+      perMessageDeflate: { threshold: 1024, serverNoContextTakeover: true },
       pingTimeout: 600_000, // 10 minutes
       maxHttpBufferSize: 1e8, // Increase payload size to 100 MB
     });

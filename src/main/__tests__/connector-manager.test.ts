@@ -8,6 +8,7 @@ import type { ProjectManager } from '@/project';
 import type { EventManager } from '@/events';
 import type { EventsHandler } from '@/events-handler';
 
+const createServer = vi.fn();
 const CLOSE_TIMEOUT_MS = 2000;
 const TEST_CONNECTOR_TOKEN = 'a'.repeat(64);
 
@@ -186,7 +187,8 @@ beforeEach(async () => {
 
   vi.doMock('socket.io', () => ({
     Server: class {
-      constructor() {
+      constructor(server: HttpServer, options: unknown) {
+        createServer(server, options);
         return ioMock;
       }
     },
@@ -238,6 +240,15 @@ const runHandshake = (socket: MockSocket): Error | undefined => {
   });
   return error;
 };
+
+it('enables WebSocket compression with an effective threshold for small streaming events', () => {
+  expect(createServer).toHaveBeenCalledWith(
+    httpServer,
+    expect.objectContaining({
+      perMessageDeflate: { threshold: 1024, serverNoContextTakeover: true },
+    }),
+  );
+});
 
 describe('ConnectorManager.close', () => {
   it('closes idle connections immediately, then waits for io.close when it resolves in time', async () => {

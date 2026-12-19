@@ -30,6 +30,7 @@ import { EventsHandler } from '@/events-handler';
 import { Store } from '@/store';
 import { isDev, isElectron } from '@/app';
 import { PythonDependenciesInstaller } from '@/python-dependencies-installer';
+import { createApiCompressionMiddleware } from '@/server/api-compression';
 import { verifyBasicAuth } from '@/server/auth';
 import { createCorsOriginValidator } from '@/server/cors';
 import { LOOPBACK_HOST, resolveServerHost, setActiveServerHost } from '@/server/host';
@@ -108,6 +109,8 @@ export class ServerController {
   }
 
   private setupApiRoutes(): void {
+    this.app.use('/api', createApiCompressionMiddleware());
+
     const readonlyRouter = express.Router();
     new ReadonlyApi(this.projectManager, this.eventsHandler, this.store, () => this.readonlyReady).registerRoutes(readonlyRouter);
     this.app.use('/api/readonly', readonlyRouter);
