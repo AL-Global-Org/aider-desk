@@ -112,6 +112,59 @@ export const Onboarding = () => {
     </div>
   );
 
+  // Persist step edits (agent profiles + settings) as soon as the user leaves a step.
+  // Main-process broadcasts (e.g. project open on step 6) can reset local state mid-flow,
+  // so waiting for Finish to batch-save would silently lose the user's choices.
+  const persistStepProgress = async () => {
+    if (isReplay || !localSettings) {
+      return;
+    }
+
+    try {
+      const originalProfileIds = new Set(originalAgentProfiles.map((p) => p.id));
+      const currentProfileIds = new Set(agentProfiles.map((p) => p.id));
+
+      for (const profileId of originalProfileIds) {
+        if (!currentProfileIds.has(profileId)) {
+          await deleteProfile(profileId);
+        }
+      }
+
+      for (const profile of agentProfiles) {
+        if (!originalProfileIds.has(profile.id)) {
+          await createProfile(profile);
+        } else {
+          const originalProfile = originalAgentProfiles.find((p) => p.id === profile.id);
+          if (originalProfile && !isEqual(originalProfile, profile)) {
+            await updateProfile(profile);
+          }
+        }
+      }
+
+      if (
+        !isEqual(
+          agentProfiles.map((p) => p.id),
+          originalAgentProfiles.map((p) => p.id),
+        )
+      ) {
+        await updateProfilesOrder(agentProfiles);
+      }
+
+      const mode = selectedPath === 'aider' ? 'code' : 'agent';
+      await saveSettings({
+        ...localSettings,
+        taskSettings: {
+          ...localSettings.taskSettings,
+          defaultProjectMode: mode,
+          defaultTaskMode: 'last',
+        },
+      });
+    } catch (error) {
+      // eslint-disable-next-line no-console
+      console.error('Failed to persist onboarding step progress:', error);
+    }
+  };
+
   const handleNext = async () => {
     if (navigationDisabled) {
       return;
@@ -131,6 +184,7 @@ export const Onboarding = () => {
       }
       await track({ type: 'step', step, direction: 'forward' });
       setStep(step + 1);
+      void persistStepProgress();
     } catch (error) {
       // eslint-disable-next-line no-console
       console.error('Navigation error:', error);
@@ -149,6 +203,7 @@ export const Onboarding = () => {
       setIsNavigating(true);
       await track({ type: 'step', step, direction: 'back' });
       setStep(step - 1);
+      void persistStepProgress();
     } catch (error) {
       // eslint-disable-next-line no-console
       console.error('Navigation error:', error);

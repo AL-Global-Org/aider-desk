@@ -2,6 +2,8 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AgentProfile, Model, ProjectData, ProviderProfile, SettingsData } from '@common/types';
 
+import { DEFAULT_AGENT_PROFILE, DEFAULT_PROVIDER_MODELS } from '@common/agent';
+
 import { Onboarding } from '../Onboarding';
 
 import { useSettingsStore } from '@/stores/settingsStore';
@@ -21,6 +23,10 @@ const mocks = vi.hoisted(() => ({
   checkProject: vi.fn(async () => ({ agents: [], mcpServers: [], extensions: [] })),
   cloneProject: vi.fn(),
   cancelCloneProject: vi.fn(async () => {}),
+  createAgentProfile: vi.fn(async (profile: AgentProfile) => profile),
+  updateAgentProfile: vi.fn(async (profile: AgentProfile) => profile),
+  deleteAgentProfile: vi.fn(async () => {}),
+  updateAgentProfilesOrder: vi.fn(async () => {}),
   navigate: vi.fn(),
   providers: [] as ProviderProfile[],
   models: [] as Model[],
@@ -34,7 +40,13 @@ vi.mock('@/stores/settingsStore', async (importOriginal) => ({
   useSaveSettings: () => mocks.saveSettings,
 }));
 vi.mock('@/contexts/AgentsContext', () => ({
-  useAgents: () => ({ profiles: mocks.profiles }),
+  useAgents: () => ({
+    profiles: mocks.profiles,
+    createProfile: mocks.createAgentProfile,
+    updateProfile: mocks.updateAgentProfile,
+    deleteProfile: mocks.deleteAgentProfile,
+    updateProfilesOrder: mocks.updateAgentProfilesOrder,
+  }),
 }));
 vi.mock('@/contexts/ApiContext', () => ({ useApi: () => mocks }));
 vi.mock('@/contexts/ModelProviderContext', () => ({
@@ -158,6 +170,25 @@ describe('Onboarding', () => {
       ),
     );
     await waitFor(() => expect(mocks.navigate).toHaveBeenCalled());
+  });
+
+  it('persists agent profile changes when leaving a step instead of batching them until finish', async () => {
+    mocks.profiles = [{ ...DEFAULT_AGENT_PROFILE }] as AgentProfile[];
+    render(<Onboarding />);
+    await next();
+    await next();
+    await next();
+    await next();
+
+    await waitFor(() =>
+      expect(mocks.updateAgentProfile).toHaveBeenCalledWith(
+        expect.objectContaining({ id: DEFAULT_AGENT_PROFILE.id, provider: 'provider', model: DEFAULT_PROVIDER_MODELS.anthropic }),
+      ),
+    );
+    expect(mocks.saveSettings).toHaveBeenCalledWith(
+      expect.objectContaining({ taskSettings: expect.objectContaining({ defaultProjectMode: 'agent' }) }),
+    );
+    expect(mocks.trackOnboarding).not.toHaveBeenCalledWith({ type: 'finish' });
   });
 
   it('allows provider setup to be skipped and explains how to configure models later', async () => {
