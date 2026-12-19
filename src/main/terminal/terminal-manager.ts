@@ -3,6 +3,8 @@ import * as os from 'os';
 import * as pty from '@homebridge/node-pty-prebuilt-multiarch';
 import { v4 as uuidv4 } from 'uuid';
 
+import type { TerminalBufferData } from '@common/types';
+
 import logger from '@/logger';
 import { TelemetryManager } from '@/telemetry';
 import { EventManager } from '@/events';
@@ -17,6 +19,7 @@ export interface TerminalInstance {
   cols: number;
   rows: number;
   outputBuffer: string;
+  sequence: number;
 }
 
 export class TerminalManager {
@@ -82,16 +85,22 @@ export class TerminalManager {
         cols,
         rows,
         outputBuffer: '',
+        sequence: 0,
       };
+
+      this.terminals.set(terminalId, terminal);
 
       // Handle data from terminal
       ptyProcess.onData((data) => {
         const trackedTerminal = this.terminals.get(terminalId);
-        if (trackedTerminal) {
-          trackedTerminal.outputBuffer = (trackedTerminal.outputBuffer + data).slice(-MAX_OUTPUT_BUFFER_LENGTH);
+        if (!trackedTerminal) {
+          return;
         }
+        trackedTerminal.outputBuffer = (trackedTerminal.outputBuffer + data).slice(-MAX_OUTPUT_BUFFER_LENGTH);
+        trackedTerminal.sequence++;
 
         this.eventManager.sendTerminalData({
+          sequence: trackedTerminal.sequence,
           terminalId,
           baseDir,
           taskId,
@@ -112,8 +121,6 @@ export class TerminalManager {
         });
       });
 
-      this.terminals.set(terminalId, terminal);
-
       logger.info('Terminal created successfully:', { terminalId, baseDir });
 
       // Capture telemetry event for terminal creation
@@ -121,6 +128,7 @@ export class TerminalManager {
 
       return terminalId;
     } catch (error) {
+      this.terminals.delete(terminalId);
       logger.error('Failed to create terminal:', { baseDir, error });
       throw error;
     }
@@ -181,13 +189,13 @@ export class TerminalManager {
     }
   }
 
-  public getTerminalBuffer(terminalId: string): { exists: boolean; data: string } {
+  public getTerminalBuffer(terminalId: string): TerminalBufferData {
     const terminal = this.terminals.get(terminalId);
     if (!terminal) {
       return { exists: false, data: '' };
     }
 
-    return { exists: true, data: terminal.outputBuffer };
+    return { exists: true, data: terminal.outputBuffer, sequence: terminal.sequence };
   }
 
   public closeTerminalForProject(baseDir: string): void {

@@ -3,6 +3,7 @@ import {
   ContextFile,
   ContextFileSourceType,
   EditFormat,
+  EventScopeFilterSchema,
   FileEdit,
   LogLevel,
   MessageRole,
@@ -13,6 +14,7 @@ import {
   TokensCost,
   UsageReportData,
 } from '@common/types';
+import { z } from 'zod';
 
 export type MessageAction =
   | 'init'
@@ -285,15 +287,14 @@ export const isWriteToTerminalMessage = (message: Message): message is WriteToTe
   return message.action === 'write-to-terminal';
 };
 
-export interface SubscribeEventsMessage extends Message {
-  action: 'subscribe-events';
-  eventTypes?: string[];
-  baseDirs?: string[];
-}
+export const SubscribeEventsMessageSchema = z.object({
+  action: z.literal('subscribe-events'),
+  eventTypes: z.array(z.string()).optional(),
+  baseDirs: z.array(z.string()).optional(),
+  eventScopes: z.record(z.string(), EventScopeFilterSchema).optional(),
+});
 
-export const isSubscribeEventsMessage = (message: Message): message is SubscribeEventsMessage => {
-  return message.action === 'subscribe-events';
-};
+export type SubscribeEventsMessage = z.infer<typeof SubscribeEventsMessageSchema>;
 
 export interface UnsubscribeEventsMessage extends Message {
   action: 'unsubscribe-events';

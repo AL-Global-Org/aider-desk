@@ -1332,7 +1332,14 @@ export interface CustomCommand extends Command {
   skills?: string[];
 }
 
+export interface TerminalBufferData {
+  exists: boolean;
+  data: string;
+  sequence?: number;
+}
+
 export interface TerminalData {
+  sequence?: number;
   terminalId: string;
   baseDir: string;
   taskId: string;
@@ -1542,3 +1549,19 @@ export interface SkillsUpdatedData {
   taskId: string;
   skills: SkillDefinition[];
 }
+
+/**
+ * Per-event-type Socket.IO subscription scope filter.
+ *
+ * - Set `all: true` to receive all events of this type regardless of project/task.
+ * - Omit the event type from `eventScopes` to fall back to connector-level `baseDirs` (or unfiltered delivery).
+ * - An empty object `{}` matches nothing (all events for that type are dropped).
+ */
+export const EventScopeFilterSchema = z.object({
+  all: z.boolean().optional(),
+  baseDirs: z.array(z.string().min(1)).optional(),
+  tasks: z.array(z.object({ baseDir: z.string().min(1).optional(), taskId: z.string().min(1) })).optional(),
+  taskDirs: z.array(z.object({ baseDir: z.string().min(1).optional(), taskDir: z.string().min(1) })).optional(),
+});
+
+export type EventScopeFilter = z.infer<typeof EventScopeFilterSchema>;

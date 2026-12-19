@@ -41,6 +41,7 @@ import {
   SystemLogsResponse,
   TaskData,
   TaskStateData,
+  TerminalBufferData,
   TodoItem,
   UpdatedFile,
   UsageDataRow,
@@ -733,7 +734,7 @@ export class EventsHandler {
     return terminal ? terminal.id : null;
   }
 
-  getTerminalBuffer(terminalId: string): { exists: boolean; data: string } {
+  getTerminalBuffer(terminalId: string): TerminalBufferData {
     return this.terminalManager.getTerminalBuffer(terminalId);
   }
 

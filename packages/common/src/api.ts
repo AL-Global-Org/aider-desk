@@ -58,6 +58,7 @@ import {
   TaskCreatedData,
   TaskData,
   TaskStateData,
+  TerminalBufferData,
   TerminalData,
   TerminalExitData,
   TodoItem,
@@ -346,7 +347,7 @@ export interface ApplicationAPI {
   closeTerminal: (terminalId: string) => Promise<boolean>;
   getTerminalForTask: (taskId: string) => Promise<string | null>;
   getAllTerminalsForTask: (taskId: string) => Promise<Array<{ id: string; taskId: string; baseDir: string; cols: number; rows: number }>>;
-  getTerminalBuffer: (terminalId: string) => Promise<{ exists: boolean; data: string }>;
+  getTerminalBuffer: (terminalId: string) => Promise<TerminalBufferData>;
 
   // Worktree merge operations
   mergeWorktreeToMain: (baseDir: string, taskId: string, squash: boolean, targetBranch?: string, commitMessage?: string) => Promise<void>;

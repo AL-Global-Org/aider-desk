@@ -109,7 +109,8 @@ describe('Terminal lifecycle', () => {
     expect(emulator.instance.fitAddon.fit).toHaveBeenCalledBefore(emulator.terminal.onResize);
 
     view.rerender(<Terminal {...props} ptyId="mock-terminal-id" />);
-    expect(api.getTerminalBuffer).not.toHaveBeenCalled();
+    await waitFor(() => expect(api.getTerminalBuffer).toHaveBeenCalledWith('mock-terminal-id'));
+    expect(emulator.terminal.write).toHaveBeenCalledWith('replayed output');
     expect(emulator.terminal.reset).toHaveBeenCalledOnce();
     expect(api.addTerminalDataListener).toHaveBeenCalledOnce();
   });
@@ -200,17 +201,16 @@ describe('Terminal lifecycle', () => {
     await waitFor(() => expect(api.createTerminal).toHaveBeenCalledOnce());
   });
 
-  it('replays once before subscribing and keeps the same session while hidden', async () => {
+  it('subscribes before replay and keeps the same session while hidden', async () => {
     vi.useFakeTimers();
     const replay = deferred<{ exists: boolean; data: string }>();
     api.getTerminalBuffer.mockReturnValue(replay.promise);
     const view = render(<Terminal {...props} ptyId="existing" />);
     await act(async () => {});
-    expect(api.addTerminalDataListener).not.toHaveBeenCalled();
+    expect(api.addTerminalDataListener).toHaveBeenCalledBefore(api.getTerminalBuffer);
     await act(async () => replay.resolve({ exists: true, data: 'saved output' }));
     expect(emulator.terminal.reset).toHaveBeenCalledBefore(emulator.terminal.write);
     expect(emulator.terminal.write).toHaveBeenCalledWith('saved output');
-    expect(emulator.terminal.write).toHaveBeenCalledBefore(api.addTerminalDataListener);
     const onData = api.addTerminalDataListener.mock.calls[0][1];
 
     view.rerender(<Terminal {...props} ptyId="existing" visible={false} />);
@@ -230,6 +230,31 @@ describe('Terminal lifecycle', () => {
     expect(api.getTerminalBuffer).toHaveBeenCalledOnce();
     expect(api.createTerminal).not.toHaveBeenCalled();
     expect(api.closeTerminal).not.toHaveBeenCalled();
+  });
+
+  it('renders output exactly once across the snapshot boundary, including delayed socket packets', async () => {
+    const replay = deferred<{ exists: boolean; data: string; sequence: number }>();
+    api.getTerminalBuffer.mockReturnValue(replay.promise);
+    render(<Terminal {...props} ptyId="existing" />);
+    await waitFor(() => expect(api.getTerminalBuffer).toHaveBeenCalledOnce());
+    const onData = api.addTerminalDataListener.mock.calls[0][1];
+    const event = { terminalId: 'existing', baseDir: '/project', taskId: 'task' };
+    onData({ ...event, data: 'first', sequence: 1 });
+    onData({ ...event, data: 'second', sequence: 2 });
+    expect(emulator.terminal.write).not.toHaveBeenCalled();
+    await act(async () => replay.resolve({ exists: true, data: 'first', sequence: 1 }));
+    onData({ ...event, data: 'third', sequence: 3 });
+    expect(emulator.terminal.write.mock.calls).toEqual([['first'], ['second'], ['third']]);
+  });
+
+  it('ignores a delayed packet already included in the terminal snapshot', async () => {
+    const snapshot = { exists: true, data: 'saved', sequence: 2 };
+    api.getTerminalBuffer.mockResolvedValue(snapshot);
+    render(<Terminal {...props} ptyId="existing" />);
+    await waitFor(() => expect(emulator.terminal.write).toHaveBeenCalledWith('saved'));
+    const onData = api.addTerminalDataListener.mock.calls[0][1];
+    onData({ terminalId: 'existing', baseDir: '/project', taskId: 'task', data: 'saved', sequence: 2 });
+    expect(emulator.terminal.write).toHaveBeenCalledOnce();
   });
 
   it('preserves native strings, resize, focus, clear, and buffer access', async () => {

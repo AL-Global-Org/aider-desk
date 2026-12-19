@@ -11,6 +11,7 @@ import {
   CommandsData,
   EditFormat,
   EnvironmentVariable,
+  EventScopeFilter,
   ExtensionUIRefreshData,
   TaskStateDefinition,
   FileEdit,
@@ -52,6 +53,7 @@ import {
   TaskExecutionMode,
   CreateTaskParams,
   TaskStateData,
+  TerminalBufferData,
   TerminalData,
   TerminalExitData,
   TodoItem,
@@ -163,6 +165,7 @@ class UnsupportedError extends Error {
 }
 
 const TERMINAL_WRITE_FLUSH_INTERVAL_MS = 25;
+const SUBSCRIPTION_ACK_TIMEOUT_MS = 10000;
 
 export class BrowserApi implements ApplicationAPI {
   private readonly socket: Socket;
@@ -174,6 +177,8 @@ export class BrowserApi implements ApplicationAPI {
   private appOS: OS | null = null;
   private readonly terminalWriteQueue = new Map<string, string>();
   private readonly terminalWriteTimers = new Map<string, ReturnType<typeof setTimeout>>();
+  private subscriptionSyncScheduled = false;
+  private subscription: { payload: string; ready: Promise<boolean>; failed: boolean } | null = null;
 
   constructor() {
     // Allow overriding the API port via query param (e.g. when opening the dev renderer in a browser against a dev server)
@@ -254,15 +259,13 @@ export class BrowserApi implements ApplicationAPI {
       },
     );
     this.socket.on('connect', () => {
-      this.socket.emit('message', {
-        action: 'subscribe-events',
-        eventTypes: Object.keys(this.listeners),
-      });
+      this.syncSubscriptions(true);
       this.getOS().then((os) => {
         this.appOS = os;
       });
     });
     this.socket.on('disconnect', () => {
+      this.subscription = null;
       // eslint-disable-next-line no-console
       console.log('Disconnected from Socket.IO server');
     });
@@ -336,6 +339,128 @@ export class BrowserApi implements ApplicationAPI {
     });
   }
 
+  private buildSubscription(): { eventTypes: string[]; eventScopes: Record<string, EventScopeFilter> } {
+    const eventTypes: string[] = [];
+    const eventScopes: Record<string, EventScopeFilter> = {};
+
+    for (const [eventType, listenerMap] of Object.entries(this.listeners)) {
+      if (listenerMap.size === 0) {
+        continue;
+      }
+      eventTypes.push(eventType);
+
+      let hasGlobal = false;
+      const baseDirs = new Set<string>();
+      const tasks = new Map<string, { baseDir?: string; taskId: string }>();
+      const taskDirs = new Map<string, { baseDir?: string; taskDir: string }>();
+
+      for (const entry of listenerMap.values()) {
+        if (!entry.baseDir && !entry.taskId && !entry.taskDir) {
+          hasGlobal = true;
+          break;
+        }
+        // Listener registrations scope by either taskId or taskDir (mutually exclusive);
+        // taskId takes precedence if both were ever provided.
+        if (entry.taskId) {
+          const key = `${entry.baseDir ?? ''}\0${entry.taskId}`;
+          tasks.set(key, entry.baseDir ? { baseDir: entry.baseDir, taskId: entry.taskId } : { taskId: entry.taskId });
+        } else if (entry.taskDir) {
+          const key = `${entry.baseDir ?? ''}\0${entry.taskDir}`;
+          taskDirs.set(key, entry.baseDir ? { baseDir: entry.baseDir, taskDir: entry.taskDir } : { taskDir: entry.taskDir });
+        } else if (entry.baseDir) {
+          baseDirs.add(entry.baseDir);
+        }
+      }
+
+      if (hasGlobal) {
+        eventScopes[eventType] = { all: true };
+      } else {
+        const scope: EventScopeFilter = {};
+        if (baseDirs.size > 0) {
+          scope.baseDirs = [...baseDirs].sort();
+        }
+        if (tasks.size > 0) {
+          scope.tasks = [...tasks.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, value]) => value);
+        }
+        if (taskDirs.size > 0) {
+          scope.taskDirs = [...taskDirs.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, value]) => value);
+        }
+        eventScopes[eventType] = scope;
+      }
+    }
+
+    eventTypes.sort();
+    return { eventTypes, eventScopes };
+  }
+
+  private syncSubscriptions(force = false): void {
+    if (!this.socket.connected) {
+      return;
+    }
+
+    const message = { action: 'subscribe-events', ...this.buildSubscription() };
+    const payload = JSON.stringify(message);
+    if (!force && this.subscription && !this.subscription.failed && payload === this.subscription.payload) {
+      return;
+    }
+    const entry: { payload: string; ready: Promise<boolean>; failed: boolean } = {
+      payload,
+      failed: false,
+      ready: Promise.resolve(false),
+    };
+    entry.ready = this.socket
+      .timeout(SUBSCRIPTION_ACK_TIMEOUT_MS)
+      .emitWithAck('message', message)
+      .then(
+        (accepted) => {
+          if (!accepted) {
+            entry.failed = true;
+          }
+          return Boolean(accepted);
+        },
+        () => {
+          entry.failed = true;
+          return false;
+        },
+      );
+    this.subscription = entry;
+  }
+
+  // HTTP and Socket.IO have independent ordering. Wait for the latest listener set
+  // before fetching snapshots or making requests that trigger push events.
+  private async ensureSubscriptionsReady(): Promise<void> {
+    await this.ensureSocketConnected();
+    while (this.socket.connected) {
+      if (!this.subscription || this.subscription.failed || this.subscriptionSyncScheduled) {
+        this.syncSubscriptions();
+      }
+      const current = this.subscription;
+      if (!current) {
+        break;
+      }
+      const accepted = await current.ready;
+      if (current !== this.subscription || this.subscriptionSyncScheduled) {
+        continue;
+      }
+      if (!accepted) {
+        throw new Error('Socket.IO event subscription was not acknowledged');
+      }
+      return;
+    }
+    throw new Error('Socket.IO disconnected before event subscription');
+  }
+
+  private scheduleSubscriptionSync(): void {
+    if (this.subscriptionSyncScheduled) {
+      return;
+    }
+    this.subscriptionSyncScheduled = true;
+    queueMicrotask(() => {
+      this.subscriptionSyncScheduled = false;
+      this.syncSubscriptions();
+    });
+  }
+
   private addListener<T extends keyof EventDataMap>(
     eventType: T,
     callback: EventCallback<EventDataMap[T]>,
@@ -347,44 +472,46 @@ export class BrowserApi implements ApplicationAPI {
     const eventListeners = this.listeners[eventType];
     const id = uuidv4();
     eventListeners.set(id, { callback, baseDir, taskId, taskDir });
+    this.scheduleSubscriptionSync();
 
     return () => {
       eventListeners.delete(id);
+      this.scheduleSubscriptionSync();
     };
   }
 
   private async post<B, R>(endpoint: string, body: B): Promise<R> {
-    await this.ensureSocketConnected();
+    await this.ensureSubscriptionsReady();
     const response = await this.apiClient.post<R>(endpoint, body);
     return response.data;
   }
 
   private async get<T>(endpoint: string, params?: Record<string, unknown>): Promise<T> {
-    await this.ensureSocketConnected();
+    await this.ensureSubscriptionsReady();
     const response = await this.apiClient.get<T>(endpoint, { params });
     return response.data;
   }
 
   private async patch<B, R>(endpoint: string, body: B): Promise<R> {
-    await this.ensureSocketConnected();
+    await this.ensureSubscriptionsReady();
     const response = await this.apiClient.patch<R>(endpoint, body);
     return response.data;
   }
 
   private async delete<T>(endpoint: string, params?: Record<string, unknown>): Promise<T> {
-    await this.ensureSocketConnected();
+    await this.ensureSubscriptionsReady();
     const response = await this.apiClient.delete<T>(endpoint, { params });
     return response.data;
   }
 
   private async deleteWithBody<B, T>(endpoint: string, body: B): Promise<T> {
-    await this.ensureSocketConnected();
+    await this.ensureSubscriptionsReady();
     const response = await this.apiClient.delete<T>(endpoint, { data: body });
     return response.data;
   }
 
   private async put<B, R>(endpoint: string, body: B, params?: Record<string, unknown>): Promise<R> {
-    await this.ensureSocketConnected();
+    await this.ensureSubscriptionsReady();
     const response = await this.apiClient.put<R>(endpoint, body, { params });
     return response.data;
   }
@@ -961,8 +1088,8 @@ export class BrowserApi implements ApplicationAPI {
     return this.post('/clear-release-notes', {});
   }
   async getOS(): Promise<OS> {
-    const { os } = await this.get<{ os: OS }>('/os');
-    return os;
+    const response = await this.apiClient.get<{ os: OS }>('/os');
+    return response.data.os;
   }
   getProviderModels(reload?: boolean): Promise<ProviderModelsData> {
     return this.get('/models', { reload });
@@ -1237,9 +1364,8 @@ export class BrowserApi implements ApplicationAPI {
     const response = await this.apiClient.get(`/terminal/${taskId}/all`);
     return response.data.terminals || [];
   }
-  async getTerminalBuffer(terminalId: string): Promise<{ exists: boolean; data: string }> {
-    const response = await this.apiClient.get(`/terminal/buffer/${encodeURIComponent(terminalId)}`);
-    return response.data;
+  getTerminalBuffer(terminalId: string): Promise<TerminalBufferData> {
+    return this.get(`/terminal/buffer/${encodeURIComponent(terminalId)}`);
   }
   isManageServerSupported(): boolean {
     return false;
@@ -1651,11 +1777,15 @@ export class BrowserApi implements ApplicationAPI {
   }
 
   addNotificationListener(baseDir: string, callback: (data: NotificationData) => void): () => void {
-    return this.addListener('notification', (data: NotificationData) => {
-      if (data.baseDir === baseDir) {
-        callback(data);
-      }
-    });
+    return this.addListener(
+      'notification',
+      (data: NotificationData) => {
+        if (data.baseDir === baseDir) {
+          callback(data);
+        }
+      },
+      baseDir,
+    );
   }
 
   // System logs

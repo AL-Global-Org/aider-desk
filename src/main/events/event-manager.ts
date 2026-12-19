@@ -1,5 +1,6 @@
 import { Socket } from 'socket.io';
 import { v4 as uuidv4 } from 'uuid';
+import { compareBaseDirs } from '@common/utils';
 import {
   ContextFile,
   InputHistoryData,
@@ -46,6 +47,7 @@ import {
   ModalOverlayUrlData,
   InputPromptData,
   ContextInfoData,
+  EventScopeFilter,
 } from '@common/types';
 
 import type { WindowManager } from '@/window-manager';
@@ -55,6 +57,7 @@ import logger from '@/logger';
 export interface EventsConnectorConfig {
   eventTypes?: string[];
   baseDirs?: string[];
+  eventScopes?: Record<string, EventScopeFilter>;
   readonly?: boolean;
 }
 
@@ -416,7 +419,7 @@ export class EventManager {
 
   subscribe(socket: Socket, config: EventsConnectorConfig): void {
     this.eventsConnectors = this.eventsConnectors.filter((connector) => connector.socket.id !== socket.id);
-    logger.info('Subscribing to events', {
+    logger.debug('Subscribing to events', {
       eventTypes: config.eventTypes,
       baseDirs: config.baseDirs,
       readonly: config.readonly,
@@ -425,6 +428,7 @@ export class EventManager {
       socket,
       eventTypes: config.eventTypes,
       baseDirs: config.baseDirs,
+      eventScopes: config.eventScopes,
       readonly: config.readonly,
     });
   }
@@ -499,6 +503,16 @@ export class EventManager {
           logger.debug('Skipping event broadcast to connector, base dir not included:', { baseDir: eventProjectDir, connectorBaseDirs: connector.baseDirs });
         }
         return;
+      }
+
+      if (connector.eventScopes) {
+        const scope = connector.eventScopes[eventType];
+        if (scope && !this.matchesEventScope(scope, data)) {
+          if (log) {
+            logger.debug('Skipping event broadcast to connector, event scope not matched:', { eventType, baseDir: eventProjectDir });
+          }
+          return;
+        }
       }
 
       try {
@@ -589,5 +603,46 @@ export class EventManager {
     if (this.sseListeners.get(listenerId)?.size === 0) {
       this.sseListeners.delete(listenerId);
     }
+  }
+
+  private matchesEventScope(scope: EventScopeFilter, data: unknown): boolean {
+    if (scope.all) {
+      return true;
+    }
+
+    // Missing payload fields (baseDir/taskId/taskDir) match open to mirror BrowserApi's
+    // client-side listener filtering and allow global invalidation payloads through.
+    // Readonly session isolation is enforced separately by connector.baseDirs (fail-closed).
+    const payload = data && typeof data === 'object' ? (data as { baseDir?: string; projectDir?: string; taskId?: string; taskDir?: string }) : undefined;
+    const eventBaseDir = payload?.baseDir ?? payload?.projectDir;
+    const eventTaskId = payload?.taskId;
+    const eventTaskDir = payload?.taskDir;
+
+    if (scope.baseDirs?.length) {
+      if (!eventBaseDir || scope.baseDirs.some((dir) => compareBaseDirs(dir, eventBaseDir))) {
+        return true;
+      }
+    }
+
+    if (scope.tasks?.length) {
+      const matched = scope.tasks.some(
+        (entry) => (!entry.baseDir || !eventBaseDir || compareBaseDirs(entry.baseDir, eventBaseDir)) && (!eventTaskId || entry.taskId === eventTaskId),
+      );
+      if (matched) {
+        return true;
+      }
+    }
+
+    if (scope.taskDirs?.length) {
+      const matched = scope.taskDirs.some(
+        (entry) =>
+          (!entry.baseDir || !eventBaseDir || compareBaseDirs(entry.baseDir, eventBaseDir)) && (!eventTaskDir || compareBaseDirs(entry.taskDir, eventTaskDir)),
+      );
+      if (matched) {
+        return true;
+      }
+    }
+
+    return false;
   }
 }

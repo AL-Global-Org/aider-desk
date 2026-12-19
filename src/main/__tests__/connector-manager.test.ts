@@ -379,6 +379,36 @@ describe('ConnectorManager role-based message enforcement', () => {
     expect(socket.disconnect).toHaveBeenCalledWith(true);
   });
 
+  it('acknowledges scoped subscriptions only after applying them', () => {
+    serverSettings.enabled = true;
+    const socket = createMockSocket();
+    expect(runHandshake(socket)).toBeUndefined();
+    connectionListener(socket);
+    const ack = vi.fn();
+    const eventScopes = { log: { tasks: [{ baseDir: '/project', taskId: 'task-1' }] } };
+    socket.handlers.message({ action: 'subscribe-events', eventTypes: ['log'], eventScopes }, ack);
+    expect(eventManagerMock.subscribe).toHaveBeenCalledWith(socket, { eventTypes: ['log'], eventScopes });
+    expect(eventManagerMock.subscribe).toHaveBeenCalledBefore(ack);
+    expect(ack).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
+  it.each([
+    { eventTypes: 'log' },
+    { baseDirs: [null] },
+    { eventScopes: { log: { baseDirs: [7] } } },
+    { eventScopes: { log: { tasks: [null] } } },
+    { eventScopes: { log: { taskDirs: [{ baseDir: '/project' }] } } },
+  ])('rejects invalid subscriptions without replacing the active filters: %j', (invalid) => {
+    serverSettings.enabled = true;
+    const socket = createMockSocket();
+    expect(runHandshake(socket)).toBeUndefined();
+    connectionListener(socket);
+    const ack = vi.fn();
+    socket.handlers.message({ action: 'subscribe-events', ...invalid }, ack);
+    expect(eventManagerMock.subscribe).not.toHaveBeenCalled();
+    expect(ack).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
   it('disconnects pre-existing client socket if server is stopped or readonly mode is enabled at runtime', () => {
     serverSettings.enabled = true;
     const socket = createMockSocket();

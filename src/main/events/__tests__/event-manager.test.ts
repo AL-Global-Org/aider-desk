@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BrowserWindow } from 'electron';
-import { MessageRemovedData } from '@common/types';
+import { MessageRemovedData, SettingsData } from '@common/types';
 
 import { EventManager } from '../event-manager';
 
+import type { Socket } from 'socket.io';
 import type { WindowManager } from '@/window-manager';
 
 vi.mock('@/logger');
@@ -94,5 +95,113 @@ describe('EventManager log identity', () => {
     const input = { id, baseDir: '/project', taskId: 'task', level: 'info' as const, message: 'Log' };
     manager.sendLog(input);
     expect(send).toHaveBeenCalledWith('log', { ...input, id: id ?? expect.any(String) });
+  });
+});
+
+describe('EventManager scoped connector subscriptions', () => {
+  const createSocket = (id = 'socket-1') => ({
+    id,
+    emit: vi.fn(),
+  });
+
+  it('only delivers subscribed eventTypes and respects per-event task/baseDir/taskDir scopes', () => {
+    const manager = new EventManager();
+    const socket = createSocket();
+
+    manager.subscribe(socket as unknown as Socket, {
+      eventTypes: ['settings-updated', 'task-updated', 'response-chunk', 'updated-files-updated'],
+      eventScopes: {
+        'settings-updated': { all: true },
+        'task-updated': { baseDirs: ['/proj-a'] },
+        'response-chunk': { tasks: [{ baseDir: '/proj-a', taskId: 'task-1' }] },
+        'updated-files-updated': { taskDirs: [{ baseDir: '/proj-a', taskDir: '/proj-a/wt-1' }] },
+      },
+    });
+
+    // Unsubscribed eventType (system-log) is dropped
+    manager.sendSystemLog({ entry: { timestamp: '2026-01-01', level: 'info', message: 'hello' } });
+    expect(socket.emit).not.toHaveBeenCalled();
+
+    // Global event with all: true is delivered
+    manager.sendSettingsUpdated({ language: 'en' } as SettingsData);
+    expect(socket.emit).toHaveBeenCalledTimes(1);
+
+    // Project-scoped event: matching project delivered, other project skipped
+    manager.sendTaskUpdated({ id: 'task-1', baseDir: '/proj-b', name: 'Other', aiderTotalCost: 0, agentTotalCost: 0, mainModel: 'm' });
+    expect(socket.emit).toHaveBeenCalledTimes(1);
+    manager.sendTaskUpdated({ id: 'task-1', baseDir: '/proj-a', name: 'Mine', aiderTotalCost: 0, agentTotalCost: 0, mainModel: 'm' });
+    expect(socket.emit).toHaveBeenCalledTimes(2);
+
+    // Task-scoped event: other task skipped, matching task delivered
+    manager.sendResponseChunk({ messageId: 'm1', baseDir: '/proj-a', taskId: 'task-2', chunk: 'ignored' });
+    manager.sendResponseChunk({ messageId: 'm1', baseDir: '/proj-b', taskId: 'task-1', chunk: 'ignored' });
+    expect(socket.emit).toHaveBeenCalledTimes(2);
+    manager.sendResponseChunk({ messageId: 'm1', baseDir: '/proj-a', taskId: 'task-1', chunk: 'hello' });
+    expect(socket.emit).toHaveBeenCalledTimes(3);
+
+    // taskDir-scoped event: other worktree skipped, matching worktree delivered
+    manager.sendUpdatedFilesUpdated('/proj-a', 'task-2', '/proj-a/wt-2', []);
+    expect(socket.emit).toHaveBeenCalledTimes(3);
+    manager.sendUpdatedFilesUpdated('/proj-a', 'task-1', '/proj-a/wt-1', []);
+    expect(socket.emit).toHaveBeenCalledTimes(4);
+  });
+
+  it('distinguishes omitted scopes from empty scopes and preserves global invalidations', () => {
+    const manager = new EventManager();
+    const socket = createSocket();
+    manager.subscribe(socket as unknown as Socket, {
+      eventTypes: ['extension-ui-refresh', 'project-started', 'clear-task'],
+      eventScopes: { 'extension-ui-refresh': { baseDirs: ['/project'] }, 'clear-task': {} },
+    });
+    manager.sendExtensionUIRefresh({ projectDir: '/other' });
+    manager.sendClearTask('/project', 'task', true, true);
+    expect(socket.emit).not.toHaveBeenCalled();
+    manager.sendExtensionUIRefresh({ reloadTaskStates: true });
+    manager.sendProjectStarted('/other');
+    expect(socket.emit).toHaveBeenCalledTimes(2);
+  });
+
+  it('preserves legacy subscriptions without eventScopes', () => {
+    const manager = new EventManager();
+    const socket = createSocket('legacy-socket');
+
+    manager.subscribe(socket as unknown as Socket, {
+      eventTypes: ['response-chunk'],
+      baseDirs: ['/proj-a'],
+    });
+
+    manager.sendResponseChunk({ messageId: 'm1', baseDir: '/proj-b', taskId: 'task-1', chunk: 'skip' });
+    expect(socket.emit).not.toHaveBeenCalled();
+
+    manager.sendResponseChunk({ messageId: 'm1', baseDir: '/proj-a', taskId: 'task-99', chunk: 'deliver' });
+    expect(socket.emit).toHaveBeenCalledTimes(1);
+  });
+
+  it('intersects legacy baseDirs and eventScopes when both are provided', () => {
+    const manager = new EventManager();
+    const socket = createSocket('combined-socket');
+
+    manager.subscribe(socket as unknown as Socket, {
+      eventTypes: ['response-chunk'],
+      baseDirs: ['/proj-a'],
+      eventScopes: {
+        'response-chunk': {
+          tasks: [
+            { baseDir: '/proj-a', taskId: 'task-1' },
+            { baseDir: '/proj-b', taskId: 'task-1' },
+          ],
+        },
+      },
+    });
+
+    // Blocked by connector-level baseDirs even though task scope includes /proj-b
+    manager.sendResponseChunk({ messageId: 'm1', baseDir: '/proj-b', taskId: 'task-1', chunk: 'skip-dir' });
+    // Blocked by eventScopes even though connector-level baseDirs includes /proj-a
+    manager.sendResponseChunk({ messageId: 'm1', baseDir: '/proj-a', taskId: 'task-2', chunk: 'skip-task' });
+    expect(socket.emit).not.toHaveBeenCalled();
+
+    // Matches both baseDirs and eventScopes
+    manager.sendResponseChunk({ messageId: 'm1', baseDir: '/proj-a', taskId: 'task-1', chunk: 'deliver' });
+    expect(socket.emit).toHaveBeenCalledTimes(1);
   });
 });

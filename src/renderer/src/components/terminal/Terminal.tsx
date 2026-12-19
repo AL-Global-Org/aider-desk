@@ -60,7 +60,6 @@ export const Terminal = forwardRef<TerminalRef, Props>(({ sessionKey, tabId, bas
   const fitAddonRef = useRef<FitAddon | null>(null);
   const ptyIdRef = useRef<string | null>(ptyId);
   const creatingRef = useRef(false);
-  const skipReplayRef = useRef(false);
   const touchInputRef = useRef<HTMLTextAreaElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -237,7 +236,6 @@ export const Terminal = forwardRef<TerminalRef, Props>(({ sessionKey, tabId, bas
         }
 
         ptyIdRef.current = id;
-        skipReplayRef.current = true;
         setTabPtyId(sessionKey, tabId, id);
       } catch (error) {
         // eslint-disable-next-line no-console
@@ -255,8 +253,8 @@ export const Terminal = forwardRef<TerminalRef, Props>(({ sessionKey, tabId, bas
     };
   }, [baseDir, taskId, sessionKey, tabId, ptyId, visible, isEmulatorReady, api, creationEpoch]);
 
-  // Attach to the PTY session: reset the emulator, replay the recent output,
-  // and only then subscribe to live events so no output is rendered twice
+  // Subscribe before fetching the snapshot, including for a new PTY whose shell may
+  // already have printed its prompt. The sequence separates replay from live data.
   useEffect(() => {
     ptyIdRef.current = ptyId;
 
@@ -265,74 +263,61 @@ export const Terminal = forwardRef<TerminalRef, Props>(({ sessionKey, tabId, bas
     }
 
     let cancelled = false;
-    let removeDataListener: (() => void) | null = null;
-    let removeExitListener: (() => void) | null = null;
+    let pending: TerminalData[] | null = [];
+    let replayedSequence = 0;
 
     const handleTerminalData = (data: TerminalData) => {
-      if (data.terminalId === ptyIdRef.current && terminalRef.current) {
-        terminalRef.current.write(data.data);
+      if (data.terminalId !== ptyId || cancelled) {
+        return;
+      }
+      if (pending) {
+        pending.push(data);
+      } else if (data.sequence === undefined || data.sequence > replayedSequence) {
+        terminalRef.current?.write(data.data);
       }
     };
 
     const handleTerminalExit = (data: TerminalExitData) => {
-      if (data.terminalId === ptyIdRef.current) {
+      if (data.terminalId === ptyId && !cancelled) {
+        cancelled = true;
         ptyIdRef.current = null;
         onCloseRef.current();
       }
     };
 
-    const subscribe = () => {
-      if (cancelled || removeDataListener) {
-        return;
-      }
-
-      removeDataListener = api.addTerminalDataListener(baseDir, handleTerminalData);
-      removeExitListener = api.addTerminalExitListener(baseDir, handleTerminalExit);
-    };
+    const removeDataListener = api.addTerminalDataListener(baseDir, handleTerminalData);
+    const removeExitListener = api.addTerminalExitListener(baseDir, handleTerminalExit);
 
     const attach = async () => {
       try {
         const buffer = await api.getTerminalBuffer(ptyId);
-
         if (cancelled) {
           return;
         }
-
         if (!buffer.exists) {
+          cancelled = true;
           ptyIdRef.current = null;
           onCloseRef.current();
           return;
         }
-
+        replayedSequence = buffer.sequence ?? 0;
         terminalRef.current?.reset();
         terminalRef.current?.write(buffer.data);
       } catch (error) {
         // eslint-disable-next-line no-console
         console.error('Failed to fetch terminal buffer:', error);
       }
-
-      subscribe();
+      const queued = pending;
+      pending = null;
+      queued?.forEach(handleTerminalData);
     };
-
-    // A freshly created PTY has an empty buffer - subscribe directly without a replay round trip
-    if (skipReplayRef.current) {
-      skipReplayRef.current = false;
-      terminalRef.current?.reset();
-      subscribe();
-
-      return () => {
-        cancelled = true;
-        removeDataListener?.();
-        removeExitListener?.();
-      };
-    }
 
     void attach();
 
     return () => {
       cancelled = true;
-      removeDataListener?.();
-      removeExitListener?.();
+      removeDataListener();
+      removeExitListener();
     };
   }, [ptyId, isEmulatorReady, api, baseDir, sessionKey, tabId]);
 
