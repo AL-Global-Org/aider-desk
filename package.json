@@ -1,6 +1,6 @@
 {
   "name": "aider-desk",
-  "version": "0.97.0",
+  "version": "0.98.0-dev",
   "private": true,
   "engines": {
     "node": ">=24"
