@@ -141,7 +141,7 @@
         "tools",
         "ui"
       ],
-      "installCount": 86
+      "installCount": 87
     },
     {
       "id": "theme",
@@ -163,7 +163,7 @@
       "capabilities": [
         "modes"
       ],
-      "installCount": 232
+      "installCount": 235
     },
     {
       "id": "protected-paths",
@@ -234,7 +234,7 @@
         "commands",
         "tools"
       ],
-      "installCount": 165
+      "installCount": 166
     },
     {
       "id": "legacy-system-prompt",
@@ -246,7 +246,7 @@
       "capabilities": [
         "context"
       ],
-      "installCount": 35
+      "installCount": 37
     },
     {
       "id": "sound-notification",
@@ -471,7 +471,7 @@
         "tools",
         "search"
       ],
-      "installCount": 63
+      "installCount": 64
     },
     {
       "id": "seek",
@@ -602,7 +602,7 @@
         "events",
         "ui"
       ],
-      "installCount": 73
+      "installCount": 76
     },
     {
       "id": "codegraph",
@@ -652,7 +652,7 @@
         "agents",
         "example"
       ],
-      "installCount": 104
+      "installCount": 106
     },
     {
       "id": "wigolo",
