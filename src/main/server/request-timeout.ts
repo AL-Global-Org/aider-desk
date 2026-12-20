@@ -4,6 +4,7 @@ const REQUEST_TIMEOUT_MS = 5 * 60 * 1000;
 
 export const LONG_RUNNING_API_PATHS = new Set([
   '/api/run-prompt',
+  '/api/project/tasks/wait',
   '/api/project/custom-commands',
   '/api/project/init-rules',
   '/api/project/compact-conversation',

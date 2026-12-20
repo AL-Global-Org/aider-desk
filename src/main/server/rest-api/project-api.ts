@@ -39,9 +39,17 @@ const PatchProjectSettingsSchema = ProjectSettingsSchema.partial().and(
   }),
 );
 
+const DEFAULT_WAIT_FOR_TASK_TIMEOUT_SECONDS = 50;
+
 const InterruptSchema = z.object({
   projectDir: z.string().min(1, 'Project directory is required'),
   taskId: z.string().min(1, 'Task id is required'),
+});
+
+const WaitForTaskSchema = z.object({
+  projectDir: z.string().min(1, 'Project directory is required'),
+  taskId: z.string().min(1, 'Task id is required'),
+  timeoutSeconds: z.number().int().min(0).optional(),
 });
 
 const ClearContextSchema = z.object({
@@ -1877,6 +1885,40 @@ export class ProjectApi extends BaseApi {
         const { projectDir, taskId } = parsed;
         await this.eventsHandler.interruptResponse(projectDir, taskId);
         res.status(200).json({ message: 'Interrupt signal sent' });
+      }),
+    );
+
+    // Wait for task status change
+    router.post(
+      '/project/tasks/wait',
+      this.handleRequest(async (req, res) => {
+        const parsed = this.validateRequest(WaitForTaskSchema, req.body, res);
+        if (!parsed) {
+          return;
+        }
+
+        const { projectDir, taskId, timeoutSeconds } = parsed;
+        const abortController = new AbortController();
+        const handleClose = () => {
+          if (!res.writableEnded) {
+            abortController.abort();
+          }
+        };
+        res.on('close', handleClose);
+
+        try {
+          const result = await this.eventsHandler.waitForTaskStatus(
+            projectDir,
+            taskId,
+            (timeoutSeconds ?? DEFAULT_WAIT_FOR_TASK_TIMEOUT_SECONDS) * 1000,
+            abortController.signal,
+          );
+          if (!res.writableEnded) {
+            res.status(200).json(result);
+          }
+        } finally {
+          res.off('close', handleClose);
+        }
       }),
     );
 

@@ -10,6 +10,7 @@ import {
   CommandsData,
   ContextMessage,
   CreateTaskParams,
+  DefaultTaskState,
   EditFormat,
   EnvironmentVariable,
   FileEdit,
@@ -41,6 +42,8 @@ import {
   SystemLogsResponse,
   TaskData,
   TaskStateData,
+  TaskWaitResult,
+  TaskWaitStatus,
   TerminalBufferData,
   TodoItem,
   UpdatedFile,
@@ -60,6 +63,7 @@ import { readTaskImage } from './utils/read-task-image';
 import type { ModeDefinition, ExtensionConfigComponent, ExtensionOperationResult, ExtensionUIComponent } from '@common/types';
 import type { WindowManager } from '@/window-manager';
 import type { GitAskpassManager } from '@/git/git-askpass-manager';
+import type { Task } from '@/task';
 
 import { McpManager, McpConfigManager, AgentProfileManager } from '@/agent';
 import { MemoryManager } from '@/memory/memory-manager';
@@ -329,7 +333,13 @@ export class EventsHandler {
   }
 
   async resumeTask(baseDir: string, taskId: string): Promise<void> {
-    void this.projectManager.getProject(baseDir).getTask(taskId)?.resumeTask();
+    void this.projectManager
+      .getProject(baseDir)
+      .getTask(taskId)
+      ?.resumeTask()
+      .catch((error) => {
+        logger.error('Failed to resume task', { baseDir, taskId, error });
+      });
   }
 
   async compactConversation(baseDir: string, taskId: string, mode: Mode, customInstructions?: string): Promise<void> {
@@ -491,6 +501,162 @@ export class EventsHandler {
   async waitForTaskIdle(baseDir: string, taskId: string): Promise<void> {
     const task = this.getTaskOrThrow(baseDir, taskId);
     await task.waitForIdle();
+  }
+
+  beginTaskRun(baseDir: string, taskId: string): () => void {
+    const task = this.projectManager.getOpenProject(baseDir)?.getTask(taskId);
+    if (!task) {
+      return () => {};
+    }
+    return task.beginPendingRun();
+  }
+
+  recordTaskRunError(baseDir: string, taskId: string, error: string): void {
+    this.projectManager.getOpenProject(baseDir)?.getTask(taskId)?.setLastRunError(error);
+  }
+
+  private buildBaseWaitResult(baseDir: string, taskId: string, status: TaskWaitStatus, task?: Task | null): TaskWaitResult {
+    return {
+      status,
+      taskId,
+      projectDir: baseDir,
+      timestamp: new Date().toISOString(),
+      ...(task && {
+        taskName: task.task.name,
+        agentProfileId: task.task.agentProfileId ?? null,
+        taskState: task.task.state,
+      }),
+    };
+  }
+
+  private async buildIdleWaitResult(baseDir: string, taskId: string, task: Task): Promise<TaskWaitResult> {
+    const taskState = task.task.state;
+    const lastRunError = task.getLastRunError();
+
+    let status: TaskWaitStatus;
+    if (lastRunError) {
+      status = TaskWaitStatus.Error;
+    } else if (taskState === DefaultTaskState.Interrupted) {
+      status = TaskWaitStatus.Interrupted;
+    } else if (taskState === DefaultTaskState.ReadyForImplementation) {
+      status = TaskWaitStatus.PlanApprovalNeeded;
+    } else {
+      status = TaskWaitStatus.Finished;
+    }
+
+    const base = this.buildBaseWaitResult(baseDir, taskId, status, task);
+
+    if (status === TaskWaitStatus.Error && lastRunError) {
+      return {
+        ...base,
+        error: lastRunError,
+      };
+    }
+
+    if (status === TaskWaitStatus.Finished || status === TaskWaitStatus.PlanApprovalNeeded) {
+      const preview = task.getLastAssistantMessagePreview();
+      let changedFilesCount: number | undefined;
+      try {
+        const updatedFiles = await task.getUpdatedFiles();
+        changedFilesCount = updatedFiles.length;
+      } catch (error) {
+        logger.debug('Failed to get updated files count for task wait result', { baseDir, taskId, error });
+      }
+
+      return {
+        ...base,
+        ...(preview && {
+          lastMessage: preview.content,
+          lastMessageIndex: preview.index,
+          lastMessageTruncated: preview.truncated,
+        }),
+        ...(changedFilesCount !== undefined && { changedFilesCount }),
+      };
+    }
+
+    return base;
+  }
+
+  async waitForTaskStatus(baseDir: string, taskId: string, timeoutMs: number, signal?: AbortSignal): Promise<TaskWaitResult> {
+    const getLiveTask = (): Task | null => {
+      const task = this.projectManager.getOpenProject(baseDir)?.getTask(taskId) ?? null;
+      if (!task || task.isClosed()) {
+        return null;
+      }
+      return task;
+    };
+
+    const evaluateTask = (task: Task | null): Promise<TaskWaitResult> | TaskWaitResult | null => {
+      if (!task) {
+        return this.buildBaseWaitResult(baseDir, taskId, TaskWaitStatus.TaskDeleted);
+      }
+
+      const question = task.getCurrentQuestion();
+      if (question) {
+        const status = question.isToolApproval ? TaskWaitStatus.ToolApprovalNeeded : TaskWaitStatus.QuestionAsked;
+        return {
+          ...this.buildBaseWaitResult(baseDir, taskId, status, task),
+          question,
+        };
+      }
+
+      if (!task.isBusy()) {
+        return this.buildIdleWaitResult(baseDir, taskId, task);
+      }
+
+      return null;
+    };
+
+    const initialTask = getLiveTask();
+    const initialResult = evaluateTask(initialTask);
+    if (initialResult) {
+      return await initialResult;
+    }
+
+    if (signal?.aborted) {
+      return this.buildBaseWaitResult(baseDir, taskId, TaskWaitStatus.StillRunning, initialTask);
+    }
+
+    const task = initialTask!;
+    return new Promise<TaskWaitResult>((resolve) => {
+      let settled = false;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+
+      const finish = (result: Promise<TaskWaitResult> | TaskWaitResult) => {
+        if (settled) {
+          return;
+        }
+        settled = true;
+        if (timer) {
+          clearTimeout(timer);
+        }
+        unsubscribe();
+        signal?.removeEventListener('abort', onAbort);
+        void Promise.resolve(result).then(resolve);
+      };
+
+      const check = () => {
+        const result = evaluateTask(getLiveTask());
+        if (result) {
+          finish(result);
+        }
+      };
+
+      const onAbort = () => {
+        finish(this.buildBaseWaitResult(baseDir, taskId, TaskWaitStatus.StillRunning, getLiveTask()));
+      };
+
+      const unsubscribe = task.subscribeStatusChange(check);
+      signal?.addEventListener('abort', onAbort, { once: true });
+
+      if (timeoutMs > 0) {
+        timer = setTimeout(() => {
+          finish(this.buildBaseWaitResult(baseDir, taskId, TaskWaitStatus.StillRunning, getLiveTask()));
+        }, timeoutMs);
+      }
+
+      check();
+    });
   }
 
   async ensureProjectAndCreateTask(projectDir: string, params?: CreateTaskParams): Promise<{ taskId: string; projectDir: string }> {

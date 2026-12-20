@@ -99,6 +99,7 @@ export class ApprovalManager {
         { text: 'Always for This (R)un', shortkey: 'r' },
       ],
       key,
+      isToolApproval: true,
     };
 
     const [answer, userInput] = await this.task.askQuestion(questionData);

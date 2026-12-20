@@ -398,6 +398,7 @@ export interface QuestionData {
   defaultAnswer: string;
   internal?: boolean;
   key?: string;
+  isToolApproval?: boolean;
 }
 
 export interface QuestionAnsweredData {
@@ -406,6 +407,33 @@ export interface QuestionAnsweredData {
   question: QuestionData;
   answer: string;
   userInput?: string;
+}
+
+export enum TaskWaitStatus {
+  Finished = 'finished',
+  PlanApprovalNeeded = 'plan_approval_needed',
+  QuestionAsked = 'question_asked',
+  ToolApprovalNeeded = 'tool_approval_needed',
+  Error = 'error',
+  Interrupted = 'interrupted',
+  StillRunning = 'still_running',
+  TaskDeleted = 'task_deleted',
+}
+
+export interface TaskWaitResult {
+  status: TaskWaitStatus;
+  taskId: string;
+  projectDir: string;
+  timestamp: string;
+  taskName?: string;
+  agentProfileId?: string | null;
+  taskState?: string;
+  question?: QuestionData;
+  error?: string;
+  lastMessage?: string;
+  lastMessageIndex?: number;
+  lastMessageTruncated?: boolean;
+  changedFilesCount?: number;
 }
 
 export interface QueuedPromptData {

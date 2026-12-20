@@ -897,7 +897,11 @@ export class Agent {
 
     if (!initiallyResolvedProvider) {
       logger.error(`Provider ${profile.provider} not found`);
-      task.addLogMessage('error', 'Selected model is not configured. Select another model and try again.', true, promptContext);
+      const errorMessage = 'Selected model is not configured. Select another model and try again.';
+      task.addLogMessage('error', errorMessage, true, promptContext);
+      if (!profile.isSubagent) {
+        task.setLastRunError?.(errorMessage);
+      }
       return resultMessages;
     }
 
@@ -1793,14 +1797,15 @@ export class Agent {
 
       logger.error('Error running prompt:', error);
 
-      if (error instanceof Error && (error.message.includes('API key') || error.message.includes('credentials'))) {
-        task.addLogMessage('error', `${error.message}. Configure credentials in the Model Library.`, false, promptContext);
-      } else {
-        task.addLogMessage('error', `${error instanceof Error ? error.message : String(error)}`, false, promptContext);
-      }
+      const errorMessage =
+        error instanceof Error && (error.message.includes('API key') || error.message.includes('credentials'))
+          ? `${error.message}. Configure credentials in the Model Library.`
+          : `${error instanceof Error ? error.message : String(error)}`;
+      task.addLogMessage('error', errorMessage, false, promptContext);
       if (profile.isSubagent) {
         throw error;
       }
+      task.setLastRunError?.(errorMessage);
       if (isDurable) {
         durability.clear(executionId!);
       }

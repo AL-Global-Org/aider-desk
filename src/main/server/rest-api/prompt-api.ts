@@ -185,9 +185,10 @@ export class PromptApi extends BaseApi {
             const task = taskId
               ? { projectDir, taskId }
               : await this.eventsHandler.ensureProjectAndCreateTask(projectDir, parseTaskParams(model, agentProfileId, autonomyMode));
+            const releasePendingRun = this.eventsHandler.beginTaskRun(task.projectDir, task.taskId);
             res.setHeader('X-Task-Id', task.taskId);
             res.status(202).json({ taskId: task.taskId, requestId });
-            await this.runPromptInBackground(task.projectDir, task.taskId, prompt, mode, images, requestId, userMessageId);
+            await this.runPromptInBackground(task.projectDir, task.taskId, prompt, mode, images, requestId, userMessageId, releasePendingRun);
           } else if (isSSE) {
             await this.handleRunPromptSSE(res, projectDir, prompt, taskId, mode, images, model, agentProfileId, autonomyMode, userMessageId);
           } else {
@@ -242,18 +243,23 @@ export class PromptApi extends BaseApi {
     images?: string[],
     requestId?: string,
     userMessageId?: string,
+    releasePendingRun?: () => void,
   ): Promise<void> {
     try {
       await this.eventsHandler.runPrompt(projectDir, taskId, prompt, mode, images, userMessageId);
     } catch (error) {
       logger.error('Background run-prompt failed', { projectDir, taskId, requestId, error });
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      this.eventsHandler.recordTaskRunError(projectDir, taskId, errorMessage);
       this.eventsHandler.getEventManager().sendLog({
         baseDir: projectDir,
         taskId,
         level: 'error',
-        message: error instanceof Error ? error.message : String(error),
+        message: errorMessage,
         finished: true,
       });
+    } finally {
+      releasePendingRun?.();
     }
   }
 

@@ -1,5 +1,14 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { createServer, Server } from 'http';
+import { AddressInfo } from 'net';
+
+import { TaskWaitStatus } from '@common/types';
+import express from 'express';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
+
+import { ProjectApi } from '@/server/rest-api/project-api';
+import { requestTimeoutMiddleware } from '@/server/request-timeout';
+import { EventsHandler } from '@/events-handler';
 
 describe('ProjectApi - commit-changes endpoint', () => {
   describe('CommitChangesSchema validation', () => {
@@ -369,6 +378,117 @@ describe('ProjectApi - clone endpoint', () => {
     it('should reject request with missing repository URL', () => {
       const result = CloneProjectSchema.safeParse({});
       expect(result.success).toBe(false);
+    });
+  });
+});
+
+describe('ProjectApi - wait for task endpoint', () => {
+  let server: Server;
+  let baseUrl: string;
+  const eventsHandler = {
+    waitForTaskStatus: vi.fn<EventsHandler['waitForTaskStatus']>(),
+  };
+
+  const postWait = (body: object, signal?: AbortSignal) =>
+    fetch(`${baseUrl}/api/project/tasks/wait`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal,
+    });
+
+  beforeEach(async () => {
+    vi.resetAllMocks();
+    const app = express();
+    app.use(express.json());
+    app.use(requestTimeoutMiddleware);
+    const router = express.Router();
+    new ProjectApi(eventsHandler as unknown as EventsHandler).registerRoutes(router);
+    app.use('/api', router);
+    server = createServer(app);
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  });
+
+  afterEach(async () => {
+    server.closeAllConnections();
+    await new Promise<void>((resolve, reject) => server.close((error) => (error ? reject(error) : resolve())));
+  });
+
+  it('defaults timeoutSeconds to 50 and returns wait result payload', async () => {
+    const waitResult = {
+      status: TaskWaitStatus.Finished,
+      taskId: 'task-1',
+      taskName: 'My Task',
+      projectDir: '/test/project',
+      agentProfileId: 'coder',
+      taskState: 'READY_FOR_REVIEW',
+      timestamp: '2026-01-01T00:00:00.000Z',
+      lastMessage: 'Done',
+      lastMessageIndex: 1,
+      lastMessageTruncated: false,
+      changedFilesCount: 2,
+    };
+    eventsHandler.waitForTaskStatus.mockResolvedValueOnce(waitResult);
+
+    const response = await postWait({ projectDir: '/test/project', taskId: 'task-1' });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(waitResult);
+    expect(eventsHandler.waitForTaskStatus).toHaveBeenCalledWith('/test/project', 'task-1', 50_000, expect.any(AbortSignal));
+  });
+
+  it('passes custom timeoutSeconds in milliseconds', async () => {
+    eventsHandler.waitForTaskStatus.mockResolvedValueOnce({
+      status: TaskWaitStatus.StillRunning,
+      taskId: 'task-1',
+      projectDir: '/test/project',
+      timestamp: '2026-01-01T00:00:00.000Z',
+    });
+
+    const response = await postWait({ projectDir: '/test/project', taskId: 'task-1', timeoutSeconds: 15 });
+
+    expect(response.status).toBe(200);
+    expect(eventsHandler.waitForTaskStatus).toHaveBeenCalledWith('/test/project', 'task-1', 15_000, expect.any(AbortSignal));
+  });
+
+  it('rejects negative or non-integer timeoutSeconds with 400', async () => {
+    expect((await postWait({ projectDir: '/test/project', taskId: 'task-1', timeoutSeconds: -1 })).status).toBe(400);
+    expect((await postWait({ projectDir: '/test/project', taskId: 'task-1', timeoutSeconds: 1.5 })).status).toBe(400);
+    expect(eventsHandler.waitForTaskStatus).not.toHaveBeenCalled();
+  });
+
+  it('aborts the wait signal when the client disconnects', async () => {
+    let capturedSignal: AbortSignal | undefined;
+    let startedResolve = () => {};
+    const started = new Promise<void>((resolve) => {
+      startedResolve = resolve;
+    });
+
+    eventsHandler.waitForTaskStatus.mockImplementationOnce(async (_dir, _id, _timeout, signal) => {
+      capturedSignal = signal;
+      startedResolve();
+      await new Promise<void>((resolve) => {
+        signal?.addEventListener('abort', () => resolve(), { once: true });
+      });
+      return {
+        status: TaskWaitStatus.StillRunning,
+        taskId: 'task-1',
+        projectDir: '/test/project',
+        timestamp: '2026-01-01T00:00:00.000Z',
+      };
+    });
+
+    const clientController = new AbortController();
+    const requestPromise = postWait({ projectDir: '/test/project', taskId: 'task-1', timeoutSeconds: 0 }, clientController.signal).catch(() => undefined);
+    await started;
+    expect(capturedSignal?.aborted).toBe(false);
+
+    clientController.abort();
+    await requestPromise;
+
+    await vi.waitFor(() => {
+      expect(capturedSignal?.aborted).toBe(true);
     });
   });
 });

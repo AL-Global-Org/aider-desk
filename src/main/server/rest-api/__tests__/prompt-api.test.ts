@@ -30,10 +30,13 @@ describe('PromptApi request deduplication', () => {
   let baseUrl: string;
   let api: PromptApi;
   const sendLog = vi.fn();
+  const releasePendingRun = vi.fn();
   const eventsHandler = {
     runPrompt: vi.fn<EventsHandler['runPrompt']>(),
     ensureProjectAndCreateTask: vi.fn(async () => ({ projectDir: '/test/project', taskId: 'new-task' })),
     waitForTaskIdle: vi.fn(async () => {}),
+    beginTaskRun: vi.fn(() => releasePendingRun),
+    recordTaskRunError: vi.fn(),
     getEventManager: vi.fn(() => ({ subscribeSSE: vi.fn(), unsubscribeSSE: vi.fn(), sendLog })),
   };
 
@@ -49,6 +52,7 @@ describe('PromptApi request deduplication', () => {
     vi.resetAllMocks();
     eventsHandler.runPrompt.mockResolvedValue([]);
     eventsHandler.ensureProjectAndCreateTask.mockResolvedValue({ projectDir: '/test/project', taskId: 'new-task' });
+    eventsHandler.beginTaskRun.mockReturnValue(releasePendingRun);
     eventsHandler.getEventManager.mockReturnValue({ subscribeSSE: vi.fn(), unsubscribeSSE: vi.fn(), sendLog });
     const app = express();
     app.use(express.json());
@@ -332,6 +336,39 @@ describe('PromptApi request deduplication', () => {
     expect((await submit(promptBody)).status).toBe(200);
     expect(tracked.size).toBe(10_000);
     expect(eventsHandler.runPrompt).toHaveBeenCalledTimes(1);
+  });
+
+  it('acquires pending run before responding 202 and releases after background run completes', async () => {
+    const started = createDeferred();
+    const completed = createDeferred();
+    eventsHandler.runPrompt.mockImplementationOnce(async () => {
+      started.resolve();
+      await completed.promise;
+      return [];
+    });
+
+    const response = await submit({ ...promptBody, executionMode: TaskExecutionMode.RunInBackground });
+    expect(response.status).toBe(202);
+    expect(eventsHandler.beginTaskRun).toHaveBeenCalledWith('/test/project', 'task-1');
+    expect(releasePendingRun).not.toHaveBeenCalled();
+
+    await started.promise;
+    completed.resolve();
+    await vi.waitFor(() => {
+      expect(releasePendingRun).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('records error and releases pending run when background run fails', async () => {
+    eventsHandler.runPrompt.mockRejectedValueOnce(new Error('Background boom'));
+
+    const response = await submit({ ...promptBody, executionMode: TaskExecutionMode.RunInBackground });
+    expect(response.status).toBe(202);
+
+    await vi.waitFor(() => {
+      expect(eventsHandler.recordTaskRunError).toHaveBeenCalledWith('/test/project', 'task-1', 'Background boom');
+      expect(releasePendingRun).toHaveBeenCalledTimes(1);
+    });
   });
 });
 

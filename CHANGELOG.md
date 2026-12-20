@@ -27,6 +27,7 @@
 - reduced data transfer for live tool previews by streaming only changes to tool arguments
 - fixed missing final messages after reconnecting to tasks that finished while the browser was disconnected
 - fixed npm detection during extension installation and in custom commands
+- added event-driven `POST /api/project/tasks/wait` endpoint returning task completion, plan/tool approval, question, error, interrupt and deletion states with last message preview and changed files count
 
 ## [0.96.0]
 
