@@ -8,6 +8,7 @@ import { createMockApi } from '@/__tests__/mocks/api';
 import { useApi } from '@/contexts/ApiContext';
 import { useTaskActions } from '@/hooks/useTaskActions';
 import { cleanupProcessingResponseMessage } from '@/hooks/useTaskResponseHandlers';
+import { clearProjectTasks, useProjectStore } from '@/stores/projectStore';
 import { setMessages, updateTaskState, useTaskStore } from '@/stores/taskStore';
 
 vi.mock('@/contexts/ApiContext', () => ({ useApi: vi.fn() }));
@@ -50,6 +51,7 @@ describe('remote task completion: loading cleanup', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    api.getTasks.mockReset();
     vi.mocked(useApi).mockReturnValue(api);
     useTaskStore.getState().unloadTask(taskId);
     setMessages(taskId, () => []);
@@ -79,6 +81,7 @@ describe('remote task completion: loading cleanup', () => {
 
   afterEach(() => {
     cleanup();
+    clearProjectTasks(baseDir);
     cleanupProcessingResponseMessage(taskId);
   });
 
@@ -135,6 +138,37 @@ describe('remote task completion: loading cleanup', () => {
 
     expect(logListener).toBeDefined();
     await waitFor(() => expect(messages().some((message) => message.type === 'loading')).toBe(false));
+  });
+
+  it('reloads a missed final response when a failed reconnect is followed immediately by a successful one', async () => {
+    updateTaskState(taskId, { loaded: true });
+    mountClient(taskId);
+    const reconnect = api.addSocketReconnectListener.mock.calls.at(-1)![0];
+    const completed = { ...task, state: DefaultTaskState.ReadyForReview };
+    api.getTasks.mockRejectedValueOnce(new Error('Disconnected')).mockResolvedValueOnce([completed]);
+
+    await act(async () => reconnect());
+    await act(async () => reconnect());
+
+    expect(useProjectStore.getState().projectTasksMap.get(baseDir)).toEqual([completed]);
+    expect(api.loadTask).toHaveBeenCalledExactlyOnceWith(baseDir, taskId);
+    await waitFor(() => expect(messages()).toMatchObject([{ id: response.messageId, content: response.content, finished: true }]));
+  });
+
+  it('ignores a stale task list that arrives after a newer reconnect', async () => {
+    updateTaskState(taskId, { loaded: true });
+    mountClient(taskId);
+    const reconnect = api.addSocketReconnectListener.mock.calls.at(-1)![0];
+    const stale = Promise.withResolvers<TaskData[]>();
+    const completed = { ...task, state: DefaultTaskState.ReadyForReview };
+    api.getTasks.mockReturnValueOnce(stale.promise).mockResolvedValueOnce([completed]);
+
+    act(() => reconnect());
+    await act(async () => reconnect());
+    await act(async () => stale.resolve([task]));
+
+    expect(useProjectStore.getState().projectTasksMap.get(baseDir)).toEqual([completed]);
+    expect(api.loadTask).toHaveBeenCalledOnce();
   });
 
   it('clears pending loading messages even when completion arrives before the animation frame', async () => {

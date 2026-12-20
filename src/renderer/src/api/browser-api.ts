@@ -258,8 +258,14 @@ export class BrowserApi implements ApplicationAPI {
         throw error;
       },
     );
+    let hasConnected = false;
     this.socket.on('connect', () => {
       this.syncSubscriptions(true);
+      // Manager 'reconnect' fires before the socket handshake has completed.
+      if (hasConnected) {
+        this.reconnectListeners.forEach((callback) => callback());
+      }
+      hasConnected = true;
       this.getOS().then((os) => {
         this.appOS = os;
       });
@@ -268,10 +274,6 @@ export class BrowserApi implements ApplicationAPI {
       this.subscription = null;
       // eslint-disable-next-line no-console
       console.log('Disconnected from Socket.IO server');
-    });
-    // 'reconnect' is only emitted on the Manager (socket.io does not forward it to the Socket)
-    this.socket.io.on('reconnect', () => {
-      this.reconnectListeners.forEach((callback) => callback());
     });
     this.socket.on('connect_error', (error) => {
       // eslint-disable-next-line no-console
@@ -315,27 +317,17 @@ export class BrowserApi implements ApplicationAPI {
     }
 
     return new Promise((resolve) => {
-      const cleanup = () => {
-        this.socket.off('connect', onConnect);
-        this.socket.off('disconnect', onDisconnect);
-      };
-
-      const onConnect = () => {
-        cleanup();
+      const finish = () => {
+        this.socket.off('connect', finish);
+        this.socket.off('disconnect', finish);
         resolve();
       };
 
-      const onDisconnect = () => {
-        cleanup();
-        resolve();
-      };
-
-      if (!this.socket.connected) {
+      this.socket.once('connect', finish);
+      this.socket.once('disconnect', finish);
+      if (!this.socket.active) {
         this.socket.connect();
       }
-
-      this.socket.once('connect', onConnect);
-      this.socket.once('disconnect', onDisconnect);
     });
   }
 

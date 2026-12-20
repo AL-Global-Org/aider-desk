@@ -18,7 +18,6 @@ import { useTaskActions } from '@/hooks/useTaskActions';
 
 const TASK_INACTIVITY_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
 const INACTIVITY_CHECK_INTERVAL_MS = 60 * 1000; // Check every minute
-const RESYNC_MIN_INTERVAL_MS = 3000;
 
 interface TaskEventSubscriberProps {
   baseDir: string;
@@ -97,7 +96,6 @@ export const TasksProvider = ({ baseDir, tasks, activeTaskId, showArchived = fal
   const taskActions = useTaskActions({ baseDir });
   const api = useApi();
   const inactivityCheckIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const lastResyncAtRef = useRef(0);
 
   const markTaskActive = useCallback((taskId: string) => {
     const state = useTaskStore.getState().taskStateMap.get(taskId);
@@ -154,30 +152,33 @@ export const TasksProvider = ({ baseDir, tasks, activeTaskId, showArchived = fal
 
   // Resync after a socket reconnect: events emitted while disconnected are lost forever, so
   // refetch task metadata and reload already-loaded tasks to bring the UI back in sync.
-  const resyncAfterReconnect = useCallback(async () => {
-    const now = Date.now();
-    if (now - lastResyncAtRef.current < RESYNC_MIN_INTERVAL_MS) {
-      return;
-    }
-    lastResyncAtRef.current = now;
-
-    try {
-      const actualTasks = await api.getTasks(baseDir, showArchived);
-      setProjectTasks(baseDir, actualTasks);
-
-      const taskStateMap = useTaskStore.getState().taskStateMap;
-      await Promise.all(actualTasks.filter((task) => taskStateMap.get(task.id)?.loaded).map((task) => taskActions.loadTask(task.id)));
-    } catch (error) {
-      // eslint-disable-next-line no-console
-      console.error('Failed to resync state after reconnect:', error);
-    }
-  }, [api, baseDir, taskActions, showArchived]);
-
   useEffect(() => {
-    return api.addSocketReconnectListener(() => {
+    let generation = 0;
+    const resyncAfterReconnect = async () => {
+      const current = ++generation;
+      try {
+        const actualTasks = await api.getTasks(baseDir, showArchived);
+        if (current !== generation) {
+          return;
+        }
+        setProjectTasks(baseDir, actualTasks);
+
+        const taskStateMap = useTaskStore.getState().taskStateMap;
+        await Promise.all(actualTasks.filter((task) => taskStateMap.get(task.id)?.loaded).map((task) => taskActions.loadTask(task.id)));
+      } catch (error) {
+        // eslint-disable-next-line no-console
+        console.error('Failed to resync state after reconnect:', error);
+      }
+    };
+
+    const unsubscribe = api.addSocketReconnectListener(() => {
       void resyncAfterReconnect();
     });
-  }, [api, resyncAfterReconnect]);
+    return () => {
+      generation++;
+      unsubscribe();
+    };
+  }, [api, baseDir, taskActions, showArchived]);
 
   const contextValue = useMemo(
     () => ({
