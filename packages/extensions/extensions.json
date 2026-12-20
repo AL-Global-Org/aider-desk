@@ -163,7 +163,7 @@
       "capabilities": [
         "modes"
       ],
-      "installCount": 235
+      "installCount": 237
     },
     {
       "id": "protected-paths",
@@ -500,7 +500,7 @@
       "capabilities": [
         "metrics"
       ],
-      "installCount": 204
+      "installCount": 205
     },
     {
       "id": "verifier",
@@ -652,7 +652,7 @@
         "agents",
         "example"
       ],
-      "installCount": 106
+      "installCount": 107
     },
     {
       "id": "wigolo",
@@ -702,7 +702,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 266
+      "installCount": 267
     },
     {
       "id": "task-scheduler",
@@ -728,7 +728,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 256
+      "installCount": 258
     },
     {
       "id": "dbx",
