@@ -163,7 +163,7 @@
       "capabilities": [
         "modes"
       ],
-      "installCount": 229
+      "installCount": 231
     },
     {
       "id": "protected-paths",
@@ -175,7 +175,7 @@
       "capabilities": [
         "security"
       ],
-      "installCount": 92
+      "installCount": 93
     },
     {
       "id": "permission-gate",
@@ -221,7 +221,7 @@
       "capabilities": [
         "context"
       ],
-      "installCount": 123
+      "installCount": 124
     },
     {
       "id": "learn",
@@ -234,7 +234,7 @@
         "commands",
         "tools"
       ],
-      "installCount": 164
+      "installCount": 165
     },
     {
       "id": "legacy-system-prompt",
@@ -340,7 +340,7 @@
         "context",
         "commands"
       ],
-      "installCount": 130
+      "installCount": 131
     },
     {
       "id": "context-autocompletion-words",
@@ -365,7 +365,7 @@
         "tools",
         "code-intelligence"
       ],
-      "installCount": 143
+      "installCount": 144
     },
     {
       "id": "plannotator",
@@ -441,7 +441,7 @@
       "capabilities": [
         "providers"
       ],
-      "installCount": 76
+      "installCount": 81
     },
     {
       "id": "fff",
@@ -471,7 +471,7 @@
         "tools",
         "search"
       ],
-      "installCount": 62
+      "installCount": 63
     },
     {
       "id": "seek",
@@ -513,7 +513,7 @@
         "workflows",
         "ui"
       ],
-      "installCount": 101
+      "installCount": 102
     },
     {
       "id": "bmad",
@@ -615,7 +615,7 @@
         "tools",
         "search"
       ],
-      "installCount": 162
+      "installCount": 163
     },
     {
       "id": "kanban",
@@ -665,7 +665,7 @@
         "tools",
         "search"
       ],
-      "installCount": 103
+      "installCount": 104
     },
     {
       "id": "destructive-command-guard",
@@ -702,7 +702,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 264
+      "installCount": 265
     },
     {
       "id": "task-scheduler",
@@ -728,7 +728,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 254
+      "installCount": 255
     },
     {
       "id": "dbx",
