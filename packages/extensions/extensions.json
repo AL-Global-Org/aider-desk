@@ -55,7 +55,7 @@
         "commands",
         "security"
       ],
-      "installCount": 9
+      "installCount": 10
     },
     {
       "id": "opencode-free",
@@ -67,7 +67,7 @@
       "capabilities": [
         "providers"
       ],
-      "installCount": 46
+      "installCount": 47
     },
     {
       "id": "jev",
@@ -163,7 +163,7 @@
       "capabilities": [
         "modes"
       ],
-      "installCount": 231
+      "installCount": 232
     },
     {
       "id": "protected-paths",
@@ -392,7 +392,7 @@
       "capabilities": [
         "tools"
       ],
-      "installCount": 70
+      "installCount": 71
     },
     {
       "id": "ui-placement-demo",
@@ -441,7 +441,7 @@
       "capabilities": [
         "providers"
       ],
-      "installCount": 81
+      "installCount": 82
     },
     {
       "id": "fff",
@@ -639,7 +639,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 14
+      "installCount": 15
     },
     {
       "id": "my-minions",
@@ -652,7 +652,7 @@
         "agents",
         "example"
       ],
-      "installCount": 102
+      "installCount": 104
     },
     {
       "id": "wigolo",
@@ -702,7 +702,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 265
+      "installCount": 266
     },
     {
       "id": "task-scheduler",
@@ -728,7 +728,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 255
+      "installCount": 256
     },
     {
       "id": "dbx",
