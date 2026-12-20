@@ -92,7 +92,7 @@
         "tools",
         "ui"
       ],
-      "installCount": 72
+      "installCount": 73
     },
     {
       "id": "wakatime",
@@ -163,7 +163,7 @@
       "capabilities": [
         "modes"
       ],
-      "installCount": 237
+      "installCount": 238
     },
     {
       "id": "protected-paths",
@@ -197,7 +197,7 @@
       "capabilities": [
         "optimization"
       ],
-      "installCount": 83
+      "installCount": 84
     },
     {
       "id": "external-rules",
@@ -246,7 +246,7 @@
       "capabilities": [
         "context"
       ],
-      "installCount": 37
+      "installCount": 38
     },
     {
       "id": "sound-notification",
@@ -274,7 +274,7 @@
         "linux",
         "macos"
       ],
-      "installCount": 24
+      "installCount": 25
     },
     {
       "id": "rtk",
@@ -340,7 +340,7 @@
         "context",
         "commands"
       ],
-      "installCount": 131
+      "installCount": 132
     },
     {
       "id": "context-autocompletion-words",
@@ -500,7 +500,7 @@
       "capabilities": [
         "metrics"
       ],
-      "installCount": 205
+      "installCount": 207
     },
     {
       "id": "verifier",
@@ -652,7 +652,7 @@
         "agents",
         "example"
       ],
-      "installCount": 107
+      "installCount": 108
     },
     {
       "id": "wigolo",
@@ -678,7 +678,7 @@
         "security",
         "commands"
       ],
-      "installCount": 82
+      "installCount": 83
     },
     {
       "id": "git-log",
@@ -702,7 +702,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 267
+      "installCount": 268
     },
     {
       "id": "task-scheduler",
@@ -728,7 +728,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 258
+      "installCount": 259
     },
     {
       "id": "dbx",
