@@ -792,7 +792,7 @@
         "settingsNotAvailable": "Erweiterungseinstellungen sind nicht verfügbar",
         "repositoryExists": "Dieses Repository wurde bereits hinzugefügt",
         "cannotRemoveDefault": "Das Standard-Repository kann nicht entfernt werden",
-        "npmNotFound": "npm ist nicht auf Ihrem System installiert. Diese Erweiterung erfordert npm, um ihre Abhängigkeiten zu installieren. Bitte installieren Sie Node.js (das npm enthält) und versuchen Sie es erneut."
+        "npmNotFound": "Die Abhängigkeiten der Erweiterung konnten nicht installiert werden. Stellen Sie sicher, dass Node.js und npm im PATH von AiderDesk verfügbar sind. Starten Sie dann AiderDesk neu und versuchen Sie es erneut."
       },
       "previousContext": "Vorheriger Kontext",
       "nextContext": "Nächster Kontext",

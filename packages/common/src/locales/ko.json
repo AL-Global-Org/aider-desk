@@ -792,7 +792,7 @@
         "settingsNotAvailable": "확장 설정을 사용할 수 없습니다",
         "repositoryExists": "이 저장소는 이미 추가되어 있습니다",
         "cannotRemoveDefault": "기본 저장소는 제거할 수 없습니다",
-        "npmNotFound": "시스템에 npm이 설치되어 있지 않습니다. 이 확장은 종속성을 설치하기 위해 npm이 필요합니다. Node.js(npm 포함)를 설치한 후 다시 시도하세요.",
+        "npmNotFound": "확장 프로그램의 종속성을 설치하지 못했습니다. AiderDesk의 PATH에 Node.js와 npm이 있는지 확인한 후 AiderDesk를 다시 시작하고 다시 시도하세요.",
         "reload": "확장을 다시 불러오지 못했습니다"
       },
       "previousContext": "이전 컨텍스트",

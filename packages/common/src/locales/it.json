@@ -792,7 +792,7 @@
         "settingsNotAvailable": "Le impostazioni dell'estensione non sono disponibili",
         "repositoryExists": "Questo repository è già stato aggiunto",
         "cannotRemoveDefault": "Impossibile rimuovere il repository predefinito",
-        "npmNotFound": "npm non è installato sul sistema. Questa estensione richiede npm per installare le dipendenze. Installa Node.js (che include npm) e riprova."
+        "npmNotFound": "Impossibile installare le dipendenze dell’estensione. Assicurati che Node.js e npm siano nel PATH di AiderDesk, poi riavvia AiderDesk e riprova."
       },
       "previousContext": "Contesto precedente",
       "nextContext": "Contesto successivo",

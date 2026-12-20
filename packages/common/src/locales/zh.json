@@ -796,7 +796,7 @@
         "settingsNotAvailable": "扩展设置不可用",
         "repositoryExists": "此仓库已添加",
         "cannotRemoveDefault": "无法移除默认仓库",
-        "npmNotFound": "您的系统未安装 npm。此扩展需要 npm 来安装依赖项。请安装 Node.js（包含 npm）后重试。"
+        "npmNotFound": "无法安装扩展依赖项。请确认 AiderDesk 的 PATH 中包含 Node.js 和 npm 的路径，然后重启 AiderDesk 并重试。"
       },
       "previousContext": "上一个上下文",
       "nextContext": "下一个上下文",

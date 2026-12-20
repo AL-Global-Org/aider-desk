@@ -459,13 +459,13 @@ export const getShellPath = (): string => {
 
       // Check for nvm-windows
       const nvmHome = process.env.NVM_HOME;
-      if (nvmHome && fs.existsSync(nvmHome)) {
+      if (nvmHome) {
         additionalPaths.push(nvmHome);
       }
 
       // Check for nvm-windows symlink
       const nvmSymlink = process.env.NVM_SYMLINK;
-      if (nvmSymlink && fs.existsSync(nvmSymlink)) {
+      if (nvmSymlink) {
         additionalPaths.push(nvmSymlink);
       }
     } else {
@@ -474,7 +474,7 @@ export const getShellPath = (): string => {
 
       // Linux-specific common paths
       if (isLinux) {
-        const commonLinuxPaths = [
+        additionalPaths.push(
           '/usr/local/bin',
           '/snap/bin',
           path.join(os.homedir(), '.local', 'bin'),
@@ -483,35 +483,23 @@ export const getShellPath = (): string => {
           '/bin',
           '/usr/sbin',
           '/sbin',
-        ];
-
-        // Only add Linux paths that exist and aren't already in PATH
-        const existingPaths = new Set([...shellPath.split(pathSep), ...currentPath.split(pathSep)]);
-        commonLinuxPaths.forEach((linuxPath) => {
-          if (!existingPaths.has(linuxPath) && fs.existsSync(linuxPath)) {
-            additionalPaths.push(linuxPath);
-          }
-        });
+        );
       }
 
       // Check for nvm directories - look for all versions
       const nvmDir = path.join(os.homedir(), '.nvm/versions/node');
       if (fs.existsSync(nvmDir)) {
         try {
-          const versions = fs.readdirSync(nvmDir);
-          versions.forEach((version) => {
-            const binPath = path.join(nvmDir, version, 'bin');
-            if (fs.existsSync(binPath)) {
-              additionalPaths.push(binPath);
-            }
-          });
+          const versions = fs.readdirSync(nvmDir).sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+          versions.forEach((version) => additionalPaths.push(path.join(nvmDir, version, 'bin')));
         } catch {
           // Ignore nvm directory read errors
         }
       }
     }
 
-    const combinedPaths = new Set([...shellPath.split(pathSep), ...currentPath.split(pathSep)]);
+    const fallbackPaths = additionalPaths.filter((dir) => path.isAbsolute(dir) && !dir.includes(pathSep) && fs.existsSync(dir));
+    const combinedPaths = new Set([...shellPath.split(pathSep), ...currentPath.split(pathSep), ...fallbackPaths]);
 
     cachedPath = Array.from(combinedPaths)
       .filter((p) => p)
@@ -519,7 +507,7 @@ export const getShellPath = (): string => {
     const pathEntries = cachedPath.split(pathSep);
     logger.debug('PATH loading completed successfully', {
       totalEntries: pathEntries.length,
-      additionalPaths: additionalPaths.length,
+      additionalPaths: fallbackPaths.length,
       firstFewEntries: pathEntries.slice(0, 5).join(', '),
     });
 
@@ -733,7 +721,7 @@ export const initPath = (): void => {
 // Wrapper for execAsync that includes enhanced PATH
 export const execWithShellPath = async (
   command: string | string[],
-  options?: { cwd?: string; env?: NodeJS.ProcessEnv; maxBuffer?: number; signal?: AbortSignal; killSignal?: NodeJS.Signals | number },
+  options?: { cwd?: string; env?: NodeJS.ProcessEnv; timeout?: number; maxBuffer?: number; signal?: AbortSignal; killSignal?: NodeJS.Signals | number },
 ): Promise<{ stdout: string; stderr: string }> => {
   logger.debug(`Executing command with shell path: ${command}`);
   const shellPath = getShellPath();

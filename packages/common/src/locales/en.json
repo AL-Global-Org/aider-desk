@@ -796,7 +796,7 @@
         "settingsNotAvailable": "Extension settings are not available",
         "repositoryExists": "This repository is already added",
         "cannotRemoveDefault": "Cannot remove the default repository",
-        "npmNotFound": "npm is not installed on your system. This extension requires npm to install its dependencies. Please install Node.js (which includes npm) and try again."
+        "npmNotFound": "Could not install extension dependencies. Make sure Node.js and npm are on AiderDesk’s PATH, then restart AiderDesk and try again."
       },
       "previousContext": "Previous context",
       "nextContext": "Next context",

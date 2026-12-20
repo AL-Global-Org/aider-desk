@@ -22,6 +22,9 @@ import logger from '@/logger';
 
 // Import fs to get the mocked module
 
+vi.mock('@/utils/shell', () => ({
+  getShellPath: () => '/mock/.nvm/versions/node/v24/bin:/usr/bin:/bin',
+}));
 vi.mock('../extension-loader');
 vi.mock('../extension-registry');
 vi.mock('chokidar', () => ({
@@ -1990,10 +1993,19 @@ describe('ExtensionManager', () => {
       return child;
     };
 
-    it('resolves when npm install succeeds', async () => {
+    it('uses the shell PATH for npm install and keeps shell execution for Windows', async () => {
       vi.mocked(spawn).mockReturnValue(createMockChild({ exitCode: 0 }) as never);
 
       await expect(getInstallDependencies()('/ext/path')).resolves.toBeUndefined();
+      expect(spawn).toHaveBeenCalledWith(
+        'npm',
+        ['install'],
+        expect.objectContaining({
+          cwd: '/ext/path',
+          env: expect.objectContaining({ PATH: '/mock/.nvm/versions/node/v24/bin:/usr/bin:/bin' }),
+          shell: true,
+        }),
+      );
       expect(logger.error).not.toHaveBeenCalled();
     });
 

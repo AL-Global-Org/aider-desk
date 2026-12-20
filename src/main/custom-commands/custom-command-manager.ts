@@ -1,7 +1,5 @@
 import fs from 'fs/promises';
 import path from 'path';
-import { exec } from 'child_process';
-import { promisify } from 'util';
 
 import { watch, FSWatcher } from 'chokidar';
 import { loadFront } from 'yaml-front-matter';
@@ -16,6 +14,7 @@ import { AIDER_DESK_COMMANDS_DIR, AIDER_DESK_HOME_DIR } from '@/constants';
 import logger from '@/logger';
 import { Project } from '@/project';
 import { shouldUsePolling } from '@/utils/file-watch';
+import { execWithShellPath } from '@/utils/shell';
 
 // Constants for shell command formatting
 const SHELL_COMMAND_TAGS = {
@@ -45,8 +44,6 @@ interface ExecError extends Error {
   stderr?: string;
   code?: number;
 }
-
-const execAsync = promisify(exec);
 
 export class CustomCommandManager {
   private commands: Map<string, CustomCommand> = new Map();
@@ -316,7 +313,7 @@ export class CustomCommandManager {
     try {
       logger.info('Executing shell command from custom command:', { command: commandPortion });
 
-      const { stdout } = await execAsync(commandPortion, {
+      const { stdout } = await execWithShellPath(commandPortion, {
         cwd: cwd || this.project.baseDir,
         timeout: SHELL_COMMAND_TIMEOUT,
         maxBuffer: 10 * 1024 * 1024, // 10 MB

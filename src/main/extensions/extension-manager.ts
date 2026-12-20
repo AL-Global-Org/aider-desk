@@ -89,6 +89,7 @@ import type { TelemetryManager } from '@/telemetry';
 import type { ToolExecutionOptions, ToolSet } from 'ai';
 
 import { shouldUsePolling } from '@/utils/file-watch';
+import { getShellPath } from '@/utils/shell';
 import logger from '@/logger';
 import { AIDER_DESK_EXTENSIONS_DIR, AIDER_DESK_GLOBAL_EXTENSIONS_DIR } from '@/constants';
 import { ApprovalManager } from '@/agent/tools/approval-manager';
@@ -2173,6 +2174,7 @@ export class ExtensionManager {
     return new Promise((resolve, reject) => {
       const child = spawn('npm', ['install'], {
         cwd: extensionPath,
+        env: { ...process.env, PATH: getShellPath() },
         stdio: ['ignore', 'pipe', 'pipe'],
         shell: true,
       });
