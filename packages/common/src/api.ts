@@ -341,7 +341,8 @@ export interface ApplicationAPI {
 
   // Terminal operations
   isTerminalSupported: () => boolean;
-  createTerminal: (baseDir: string, taskId: string, cols?: number, rows?: number) => Promise<string>;
+  createTerminal: (baseDir: string, taskId: string, cols?: number, rows?: number, pinned?: boolean) => Promise<string>;
+  setTerminalPinned: (terminalId: string, pinned: boolean, taskId: string) => Promise<boolean>;
   writeToTerminal: (terminalId: string, data: string) => Promise<boolean>;
   resizeTerminal: (terminalId: string, cols: number, rows: number) => Promise<boolean>;
   closeTerminal: (terminalId: string) => Promise<boolean>;

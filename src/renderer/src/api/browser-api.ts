@@ -1292,14 +1292,19 @@ export class BrowserApi implements ApplicationAPI {
   isTerminalSupported(): boolean {
     return true;
   }
-  async createTerminal(baseDir: string, taskId: string, cols?: number, rows?: number): Promise<string> {
+  async createTerminal(baseDir: string, taskId: string, cols?: number, rows?: number, pinned?: boolean): Promise<string> {
     const response = await this.apiClient.post('/terminal/create', {
       baseDir,
       taskId,
       cols,
       rows,
+      pinned,
     });
     return response.data.terminalId;
+  }
+  async setTerminalPinned(terminalId: string, pinned: boolean, taskId: string): Promise<boolean> {
+    const response = await this.apiClient.post('/terminal/set-pinned', { terminalId, pinned, taskId });
+    return response.data.success;
   }
   async writeToTerminal(terminalId: string, data: string): Promise<boolean> {
     const queued = (this.terminalWriteQueue.get(terminalId) ?? '') + data;

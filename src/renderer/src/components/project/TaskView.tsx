@@ -72,7 +72,7 @@ import { useSearchText } from '@/hooks/useSearchText';
 import { TaskStateActions } from '@/components/message/TaskStateActions';
 import { TaskInfoPanel } from '@/components/message/TaskInfoPanel';
 import { registerAction, unregisterAction } from '@/stores/actionsStore';
-import { getSessionKey, useTerminalVisible, toggleTerminalVisible, setTerminalVisible } from '@/stores/terminalStore';
+import { getSessionKey, getPinnedSessionKey, useTerminalStore, useTerminalTabs, setTerminalVisible } from '@/stores/terminalStore';
 
 type AddFileDialogOptions = {
   readOnly: boolean;
@@ -184,7 +184,10 @@ export const TaskView = forwardRef<TaskViewRef, Props>(
     const canSaveEditedPrompt = messages.length === 1 && isUserMessage(messages[0]) && messages[0]?.id === editedMessage?.id;
     const [searchContainer, setSearchContainer] = useState<HTMLElement | null>(null);
     const terminalSessionKey = getSessionKey(projectDir, task.id);
-    const terminalVisible = useTerminalVisible(terminalSessionKey);
+    const pinnedTerminalTabs = useTerminalTabs(getPinnedSessionKey(projectDir));
+    const terminalVisibilityState = useTerminalStore((state) => state.visibleMap.get(terminalSessionKey));
+    // The terminal panel is shown by default while the project has pinned (shared) terminal tabs
+    const terminalVisible = terminalVisibilityState ?? pinnedTerminalTabs.length > 0;
     const [showTaskInfoPanel, setShowTaskInfoPanel] = useState(false);
     const [showSidebar, setShowSidebar] = useState(isMobile);
     const { width: sidebarWidth, setWidth: setSidebarWidth } = useSidebarWidth(projectDir);
@@ -308,8 +311,8 @@ export const TaskView = forwardRef<TaskViewRef, Props>(
     );
 
     const toggleTerminal = useCallback(() => {
-      toggleTerminalVisible(terminalSessionKey);
-    }, [terminalSessionKey]);
+      setTerminalVisible(terminalSessionKey, !terminalVisible);
+    }, [terminalSessionKey, terminalVisible]);
 
     const clearLogMessages = useCallback(() => {
       setMessages(task.id, (prevMessages) => prevMessages.filter((message) => !isLogMessage(message)));

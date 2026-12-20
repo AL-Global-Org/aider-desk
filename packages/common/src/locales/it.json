@@ -2216,7 +2216,13 @@
     "tabLabel": "Terminale",
     "copyOutput": "Copia output del terminale nella richiesta",
     "minimize": "Minimizza terminale",
-    "addTerminal": "Aggiungi nuovo terminale"
+    "addTerminal": "Aggiungi nuovo terminale",
+    "rename": "Rinomina",
+    "pinTerminal": "Fissa al progetto",
+    "unpinTerminal": "Sgancia dal progetto",
+    "pinned": "Fissato al progetto",
+    "moveLeft": "Sposta a sinistra",
+    "moveRight": "Sposta a destra"
   },
   "projectTabs": {
     "confirmCloseTitle": "Chiudi progetto",

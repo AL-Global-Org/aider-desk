@@ -15,6 +15,7 @@ export interface TerminalInstance {
   id: string;
   baseDir: string;
   taskId: string;
+  pinned: boolean;
   ptyProcess: pty.IPty;
   cols: number;
   rows: number;
@@ -56,7 +57,14 @@ export class TerminalManager {
     return [];
   }
 
-  public async createTerminal(baseDir: string, taskDir: string, taskId: string, cols: number = 80, rows: number = 24): Promise<string> {
+  public async createTerminal(
+    baseDir: string,
+    taskDir: string,
+    taskId: string,
+    cols: number = 80,
+    rows: number = 24,
+    pinned: boolean = false,
+  ): Promise<string> {
     const terminalId = uuidv4();
 
     try {
@@ -81,6 +89,7 @@ export class TerminalManager {
         id: terminalId,
         baseDir,
         taskId,
+        pinned,
         ptyProcess,
         cols,
         rows,
@@ -103,7 +112,7 @@ export class TerminalManager {
           sequence: trackedTerminal.sequence,
           terminalId,
           baseDir,
-          taskId,
+          taskId: trackedTerminal.taskId,
           data,
         });
       });
@@ -115,7 +124,7 @@ export class TerminalManager {
         this.eventManager.sendTerminalExit({
           terminalId,
           baseDir,
-          taskId,
+          taskId: terminal.taskId,
           exitCode,
           signal,
         });
@@ -207,11 +216,25 @@ export class TerminalManager {
   }
 
   public closeTerminalsForTask(taskId: string): void {
-    const terminalsToClose = Array.from(this.terminals.values()).filter((terminal) => terminal.taskId === taskId);
+    const terminalsToClose = Array.from(this.terminals.values()).filter((terminal) => terminal.taskId === taskId && !terminal.pinned);
 
     for (const terminal of terminalsToClose) {
       this.closeTerminal(terminal.id);
     }
+  }
+
+  public setTerminalPinned(terminalId: string, pinned: boolean, taskId: string): boolean {
+    const terminal = this.terminals.get(terminalId);
+    if (!terminal) {
+      logger.warn('Terminal not found for set pinned:', { terminalId });
+      return false;
+    }
+
+    terminal.pinned = pinned;
+    if (!pinned) {
+      terminal.taskId = taskId;
+    }
+    return true;
   }
 
   public getTerminalForTask(taskId: string): TerminalInstance | undefined {

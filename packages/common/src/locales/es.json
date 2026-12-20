@@ -2220,7 +2220,13 @@
     "tabLabel": "Terminal",
     "copyOutput": "Copiar la salida de la terminal al campo de texto",
     "minimize": "Minimizar terminal",
-    "addTerminal": "Agregar terminal nueva"
+    "addTerminal": "Agregar terminal nueva",
+    "rename": "Cambiar nombre",
+    "pinTerminal": "Fijar al proyecto",
+    "unpinTerminal": "Desfijar del proyecto",
+    "pinned": "Fijada al proyecto",
+    "moveLeft": "Mover a la izquierda",
+    "moveRight": "Mover a la derecha"
   },
   "projectTabs": {
     "confirmCloseTitle": "Cerrar proyecto",

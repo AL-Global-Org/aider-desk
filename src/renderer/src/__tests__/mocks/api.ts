@@ -269,6 +269,7 @@ export const createMockApi = (overrides: Partial<ApplicationAPI> = {}): MockedOb
     // Terminal operations
     isTerminalSupported: vi.fn((): boolean => true),
     createTerminal: vi.fn((): Promise<string> => Promise.resolve('mock-terminal-id')),
+    setTerminalPinned: vi.fn((): Promise<boolean> => Promise.resolve(true)),
     writeToTerminal: vi.fn((): Promise<boolean> => Promise.resolve(true)),
     resizeTerminal: vi.fn((): Promise<boolean> => Promise.resolve(true)),
     closeTerminal: vi.fn((): Promise<boolean> => Promise.resolve(true)),

@@ -2218,7 +2218,13 @@
     "tabLabel": "终端",
     "copyOutput": "复制终端输出到提示",
     "minimize": "最小化终端",
-    "addTerminal": "添加新终端"
+    "addTerminal": "添加新终端",
+    "rename": "重命名",
+    "pinTerminal": "固定到项目",
+    "unpinTerminal": "从项目取消固定",
+    "pinned": "已固定到项目",
+    "moveLeft": "向左移动",
+    "moveRight": "向右移动"
   },
   "projectTabs": {
     "confirmCloseTitle": "关闭项目",

@@ -104,7 +104,7 @@ describe('Terminal lifecycle', () => {
     expect(createTerminalEmulator).toHaveBeenCalledWith(expect.any(HTMLDivElement), expect.objectContaining({ fontSize: 12 }), expect.any(AbortSignal));
 
     await act(async () => startup.resolve(emulator.instance));
-    expect(api.createTerminal).toHaveBeenCalledWith('/project', 'task', 120, 30);
+    expect(api.createTerminal).toHaveBeenCalledWith('/project', 'task', 120, 30, undefined);
     expect(setTabPtyId).toHaveBeenCalledWith(props.sessionKey, 'tab', 'mock-terminal-id');
     expect(emulator.instance.fitAddon.fit).toHaveBeenCalledBefore(emulator.terminal.onResize);
 
@@ -145,7 +145,7 @@ describe('Terminal lifecycle', () => {
     await act(async () => first.resolve(earlier.instance));
     expect(earlier.instance.fitAddon.fit).not.toHaveBeenCalled();
     expect(earlier.terminal.dispose).toHaveBeenCalledOnce();
-    expect(api.createTerminal).toHaveBeenCalledExactlyOnceWith('/project', 'task', 120, 30);
+    expect(api.createTerminal).toHaveBeenCalledExactlyOnceWith('/project', 'task', 120, 30, undefined);
   });
 
   it.each([true, false])('creates a hidden tab only when visible (ready first: %s)', async (readyFirst) => {
@@ -171,7 +171,7 @@ describe('Terminal lifecycle', () => {
       expect(api.createTerminal).not.toHaveBeenCalled();
       await act(async () => startup.resolve(emulator.instance));
     }
-    await waitFor(() => expect(api.createTerminal).toHaveBeenCalledExactlyOnceWith('/project', 'task', 120, 30));
+    await waitFor(() => expect(api.createTerminal).toHaveBeenCalledExactlyOnceWith('/project', 'task', 120, 30, undefined));
     expect(createTerminalEmulator).toHaveBeenCalledOnce();
   });
 

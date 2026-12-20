@@ -23,6 +23,7 @@
 - fixed extension UI components briefly disappearing and reinitializing when a task is updated or an extension triggers a UI reload; reloads now refresh in place without unmounting unchanged components and only query the target extension when specified
 - added compression for large REST responses and WebSocket messages
 - reduced browser traffic with project and task-specific event subscriptions
+- added project-wide terminal pinning across tasks, tab renaming and drag-and-drop reordering
 
 ## [0.96.0]
 

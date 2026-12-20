@@ -2218,7 +2218,13 @@
     "tabLabel": "Terminal",
     "copyOutput": "Copy terminal output to prompt",
     "minimize": "Minimize terminal",
-    "addTerminal": "Add new terminal"
+    "addTerminal": "Add new terminal",
+    "rename": "Rename",
+    "pinTerminal": "Pin to project",
+    "unpinTerminal": "Unpin from project",
+    "pinned": "Pinned to project",
+    "moveLeft": "Move left",
+    "moveRight": "Move right"
   },
   "projectTabs": {
     "confirmCloseTitle": "Close Project",

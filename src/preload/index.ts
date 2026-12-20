@@ -761,7 +761,8 @@ const api: ApplicationAPI = {
 
   // Terminal operations
   isTerminalSupported: () => true,
-  createTerminal: (baseDir, taskId, cols, rows) => ipcRenderer.invoke('terminal-create', baseDir, taskId, cols, rows),
+  createTerminal: (baseDir, taskId, cols, rows, pinned) => ipcRenderer.invoke('terminal-create', baseDir, taskId, cols, rows, pinned),
+  setTerminalPinned: (terminalId, pinned, taskId) => ipcRenderer.invoke('terminal-set-pinned', terminalId, pinned, taskId),
   writeToTerminal: (terminalId, data) => ipcRenderer.invoke('terminal-write', terminalId, data),
   resizeTerminal: (terminalId, cols, rows) => ipcRenderer.invoke('terminal-resize', terminalId, cols, rows),
   closeTerminal: (terminalId) => ipcRenderer.invoke('terminal-close', terminalId),

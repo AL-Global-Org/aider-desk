@@ -706,15 +706,19 @@ export class EventsHandler {
     await this.mcpManager.reloadAllServers(mergedServers, true);
   }
 
-  async createTerminal(baseDir: string, taskId: string, cols?: number, rows?: number): Promise<string> {
+  async createTerminal(baseDir: string, taskId: string, cols?: number, rows?: number, pinned?: boolean): Promise<string> {
     try {
-      const task = this.projectManager.getProject(baseDir).getTask(taskId);
-      const taskDir = task?.getTaskDir() ?? baseDir;
-      return await this.terminalManager.createTerminal(baseDir, taskDir, taskId, cols, rows);
+      const task = pinned ? undefined : this.projectManager.getProject(baseDir).getTask(taskId);
+      const taskDir = pinned ? baseDir : (task?.getTaskDir() ?? baseDir);
+      return await this.terminalManager.createTerminal(baseDir, taskDir, taskId, cols, rows, pinned ?? false);
     } catch (error) {
       logger.error('Failed to create terminal:', { baseDir, error });
       throw error;
     }
+  }
+
+  setTerminalPinned(terminalId: string, pinned: boolean, taskId: string): boolean {
+    return this.terminalManager.setTerminalPinned(terminalId, pinned, taskId);
   }
 
   writeToTerminal(terminalId: string, data: string): void {

@@ -10,6 +10,13 @@ const CreateTerminalSchema = z.object({
   taskId: z.string().min(1, 'Task ID is required'),
   cols: z.number().int().min(1).optional(),
   rows: z.number().int().min(1).optional(),
+  pinned: z.boolean().optional(),
+});
+
+const SetTerminalPinnedSchema = z.object({
+  terminalId: z.string().min(1, 'Terminal ID is required'),
+  pinned: z.boolean(),
+  taskId: z.string().min(1, 'Task ID is required'),
 });
 
 const WriteToTerminalSchema = z.object({
@@ -42,8 +49,22 @@ export class TerminalApi extends BaseApi {
           return;
         }
 
-        const terminalId = await this.eventsHandler.createTerminal(parsed.baseDir, parsed.taskId, parsed.cols, parsed.rows);
+        const terminalId = await this.eventsHandler.createTerminal(parsed.baseDir, parsed.taskId, parsed.cols, parsed.rows, parsed.pinned);
         res.status(200).json({ terminalId });
+      }),
+    );
+
+    // Set pinned flag on an existing terminal (pinned terminals survive task deletion)
+    router.post(
+      '/terminal/set-pinned',
+      this.handleRequest(async (req, res) => {
+        const parsed = this.validateRequest(SetTerminalPinnedSchema, req.body, res);
+        if (!parsed) {
+          return;
+        }
+
+        const success = this.eventsHandler.setTerminalPinned(parsed.terminalId, parsed.pinned, parsed.taskId);
+        res.status(200).json({ success });
       }),
     );
 

@@ -24,6 +24,7 @@ type Props = {
   taskId: string;
   visible: boolean;
   ptyId: string | null;
+  pinned?: boolean;
   className?: string;
   onClose: () => void;
 };
@@ -54,7 +55,7 @@ const KEY_SEQUENCES: Record<string, string> = {
   Tab: '\t',
 };
 
-export const Terminal = forwardRef<TerminalRef, Props>(({ sessionKey, tabId, baseDir, taskId, visible, ptyId, onClose, className }, ref) => {
+export const Terminal = forwardRef<TerminalRef, Props>(({ sessionKey, tabId, baseDir, taskId, visible, ptyId, pinned, onClose, className }, ref) => {
   const terminalContainerRef = useRef<HTMLDivElement>(null);
   const terminalRef = useRef<GhosttyTerminal | null>(null);
   const fitAddonRef = useRef<FitAddon | null>(null);
@@ -227,7 +228,7 @@ export const Terminal = forwardRef<TerminalRef, Props>(({ sessionKey, tabId, bas
         fitAddonRef.current?.fit();
         const cols = term.cols || 160;
         const rows = term.rows || 10;
-        const id = await api.createTerminal(baseDir, taskId, cols, rows);
+        const id = await api.createTerminal(baseDir, taskId, cols, rows, pinned);
 
         if (cancelled) {
           void api.closeTerminal(id);
@@ -251,7 +252,7 @@ export const Terminal = forwardRef<TerminalRef, Props>(({ sessionKey, tabId, bas
     return () => {
       cancelled = true;
     };
-  }, [baseDir, taskId, sessionKey, tabId, ptyId, visible, isEmulatorReady, api, creationEpoch]);
+  }, [baseDir, taskId, sessionKey, tabId, ptyId, visible, isEmulatorReady, api, creationEpoch, pinned]);
 
   // Subscribe before fetching the snapshot, including for a new PTY whose shell may
   // already have printed its prompt. The sequence separates replay from live data.

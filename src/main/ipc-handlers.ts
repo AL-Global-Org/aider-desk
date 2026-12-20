@@ -554,8 +554,12 @@ export const setupIpcHandlers = (eventsHandler: EventsHandler, serverController:
   });
 
   // Terminal handlers
-  ipcMain.handle('terminal-create', async (_, baseDir: string, taskId: string, cols?: number, rows?: number) => {
-    return await eventsHandler.createTerminal(baseDir, taskId, cols, rows);
+  ipcMain.handle('terminal-create', async (_, baseDir: string, taskId: string, cols?: number, rows?: number, pinned?: boolean) => {
+    return await eventsHandler.createTerminal(baseDir, taskId, cols, rows, pinned);
+  });
+
+  ipcMain.handle('terminal-set-pinned', async (_, terminalId: string, pinned: boolean, taskId: string) => {
+    return eventsHandler.setTerminalPinned(terminalId, pinned, taskId);
   });
 
   ipcMain.handle('terminal-write', async (_, terminalId: string, data: string) => {
