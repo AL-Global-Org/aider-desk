@@ -42,7 +42,7 @@ Add the following configuration to your MCP client settings:
 
 ### Requirements
 
-AiderDesk must be running for the MCP server to communicate with it.
+AiderDesk must be running for the MCP server to communicate with it. `wait_for_task` requires AiderDesk `>= 0.97.0`.
 
 ## Available Tools
 
@@ -54,6 +54,7 @@ AiderDesk must be running for the MCP server to communicate with it.
 | `create_task` | Create a task. `wait_for_finish` includes the run’s context messages in `messages`. |
 | `get_task` | Get detailed task information (state, context files, message count). |
 | `delete_task` | Permanently delete a task. |
+| `wait_for_task` | Wait until a task finishes, needs plan/tool approval, asks a question, errors, is interrupted, or is deleted. |
 | `get_task_message` | Get a single message from a task's conversation history. |
 | `get_context_messages` | Get a task's conversation history with pagination. |
 | `search_task` | Semantic search within a task's conversation history. |
@@ -70,6 +71,19 @@ AiderDesk must be running for the MCP server to communicate with it.
 Most task and context tools accept an optional `projectDir` parameter to operate on a different open project; they default to the project directory passed as the server's first argument.
 
 Synchronous `run_prompt` and `create_task` results omit SDK `providerOptions` and replace inline user images with `[Image omitted]`. Stored messages are unchanged.
+
+### Waiting for Background Tasks
+
+Use `wait_for_task` after starting a task with `executionMode: "run_in_background"` (or resuming a task) instead of polling `get_task` repeatedly. It blocks until one of the following statuses occurs:
+
+- `finished` — the run completed (includes `lastMessage` preview, `lastMessageIndex` for `get_task_message`, and `changedFilesCount`).
+- `plan_approval_needed` — the agent paused for plan approval in Guided mode (includes `lastMessage` preview, `lastMessageIndex`, and `changedFilesCount`).
+- `question_asked` — the agent asked a question (includes `question` details; respond with `answer_question`).
+- `tool_approval_needed` — the agent paused for tool approval in Manual mode (includes `question` details; respond with `answer_question`).
+- `error` — the run failed (includes `error`).
+- `interrupted` — the task was interrupted.
+- `task_deleted` — the task was deleted or no longer exists.
+- `still_running` — `timeoutSeconds` (default `50`) elapsed with no status change; call `wait_for_task` again to keep waiting.
 
 ## Development
 

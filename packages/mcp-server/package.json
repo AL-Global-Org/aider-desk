@@ -1,6 +1,6 @@
 {
   "name": "@aiderdesk/mcp-server",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "MCP server that exposes AiderDesk functionality to external MCP-compatible clients",
   "author": "Magiksoft s.r.o.",
   "homepage": "https://aiderdesk.dev",
