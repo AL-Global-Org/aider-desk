@@ -50,6 +50,7 @@ import {
   EventScopeFilter,
 } from '@common/types';
 
+import type { ToolInputChange } from '@/task/tool-input-stream';
 import type { WindowManager } from '@/window-manager';
 
 import logger from '@/logger';
@@ -58,6 +59,7 @@ export interface EventsConnectorConfig {
   eventTypes?: string[];
   baseDirs?: string[];
   eventScopes?: Record<string, EventScopeFilter>;
+  toolInputDeltas?: boolean;
   readonly?: boolean;
 }
 
@@ -71,6 +73,7 @@ const EVENT_BUFFER_SIZE = 200;
 
 export class EventManager {
   private eventsConnectors: EventsConnector[] = [];
+  private readonly toolInputRecipients = new WeakMap<ToolInputChunkData, WeakSet<object>>();
   private sseListeners: Map<string, Set<EventListener>> = new Map();
   private eventBuffer: { type: string; data: unknown }[] = [];
 
@@ -237,9 +240,18 @@ export class EventManager {
     this.broadcastToEventConnectors('tool', data);
   }
 
-  sendToolInputChunk(data: ToolInputChunkData): void {
-    this.sendToWindows('tool-input-chunk', data);
-    this.broadcastToEventConnectors('tool-input-chunk', data);
+  sendToolInputChunk(data: ToolInputChunkData, change?: ToolInputChange): void {
+    const incremental = change ? { ...data, partialArgs: undefined, argsDelta: change.delta } : data;
+    // A new renderer frame or socket subscription must receive a baseline before any deltas.
+    const previous = change && this.toolInputRecipients.get(change.previous);
+    const recipients = new WeakSet<object>();
+    this.toolInputRecipients.set(data, recipients);
+    const selectData = (recipient: object) => {
+      recipients.add(recipient);
+      return previous?.has(recipient) ? incremental : data;
+    };
+    this.sendToWindows('tool-input-chunk', data, selectData);
+    this.broadcastToEventConnectors('tool-input-chunk', data, true, (connector) => (connector.toolInputDeltas ? selectData(connector) : data));
   }
 
   // User message events
@@ -429,6 +441,7 @@ export class EventManager {
       eventTypes: config.eventTypes,
       baseDirs: config.baseDirs,
       eventScopes: config.eventScopes,
+      toolInputDeltas: config.toolInputDeltas,
       readonly: config.readonly,
     });
   }
@@ -444,7 +457,7 @@ export class EventManager {
     }
   }
 
-  private sendToWindows(eventType: string, data: unknown): void {
+  private sendToWindows(eventType: string, data: unknown, selectData?: (frame: Electron.WebFrameMain) => unknown): void {
     if (!this.windowManager) {
       return;
     }
@@ -460,7 +473,7 @@ export class EventManager {
         return;
       }
       try {
-        window.webContents.send(eventType, data);
+        window.webContents.send(eventType, selectData ? selectData(window.webContents.mainFrame) : data);
       } catch (error) {
         // Sending to a disposed/crashed render frame can throw synchronously; skip it
         // without breaking delivery to other windows or the code that triggered the event
@@ -469,7 +482,7 @@ export class EventManager {
     });
   }
 
-  private broadcastToEventConnectors(eventType: string, data: unknown, log = true): void {
+  private broadcastToEventConnectors(eventType: string, data: unknown, log = true, selectData?: (connector: EventsConnector) => unknown): void {
     if (log) {
       logger.debug('Broadcasting event to connectors:', {
         connectors: this.eventsConnectors.length,
@@ -522,7 +535,7 @@ export class EventManager {
             baseDir: eventProjectDir,
           });
         }
-        connector.socket.emit('event', { type: eventType, data });
+        connector.socket.emit('event', { type: eventType, data: selectData ? selectData(connector) : data });
       } catch {
         // Remove disconnected sockets
         this.unsubscribe(connector.socket, log);

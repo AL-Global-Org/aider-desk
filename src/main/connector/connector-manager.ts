@@ -314,8 +314,8 @@ export class ConnectorManager {
         ack?.(false);
         return;
       }
-      const { eventTypes, baseDirs, eventScopes } = parsed.data;
-      this.eventManager.subscribe(socket, { eventTypes, baseDirs, eventScopes });
+      const { eventTypes, baseDirs, eventScopes, toolInputDeltas } = parsed.data;
+      this.eventManager.subscribe(socket, { eventTypes, baseDirs, eventScopes, toolInputDeltas });
       ack?.(true);
       return;
     }

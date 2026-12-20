@@ -292,6 +292,7 @@ export const SubscribeEventsMessageSchema = z.object({
   eventTypes: z.array(z.string()).optional(),
   baseDirs: z.array(z.string()).optional(),
   eventScopes: z.record(z.string(), EventScopeFilterSchema).optional(),
+  toolInputDeltas: z.boolean().optional(),
 });
 
 export type SubscribeEventsMessage = z.infer<typeof SubscribeEventsMessageSchema>;

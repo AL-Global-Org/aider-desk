@@ -398,7 +398,7 @@ export class BrowserApi implements ApplicationAPI {
       return;
     }
 
-    const message = { action: 'subscribe-events', ...this.buildSubscription() };
+    const message = { action: 'subscribe-events', toolInputDeltas: true, ...this.buildSubscription() };
     const payload = JSON.stringify(message);
     if (!force && this.subscription && !this.subscription.failed && payload === this.subscription.payload) {
       return;

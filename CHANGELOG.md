@@ -24,6 +24,7 @@
 - added compression for large REST responses and WebSocket messages
 - reduced browser traffic with project and task-specific event subscriptions
 - added project-wide terminal pinning across tasks, tab renaming and drag-and-drop reordering
+- reduced data transfer for live tool previews by streaming only changes to tool arguments
 
 ## [0.96.0]
 

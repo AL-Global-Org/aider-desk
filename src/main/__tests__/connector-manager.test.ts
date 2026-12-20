@@ -386,8 +386,8 @@ describe('ConnectorManager role-based message enforcement', () => {
     connectionListener(socket);
     const ack = vi.fn();
     const eventScopes = { log: { tasks: [{ baseDir: '/project', taskId: 'task-1' }] } };
-    socket.handlers.message({ action: 'subscribe-events', eventTypes: ['log'], eventScopes }, ack);
-    expect(eventManagerMock.subscribe).toHaveBeenCalledWith(socket, { eventTypes: ['log'], eventScopes });
+    socket.handlers.message({ action: 'subscribe-events', eventTypes: ['log'], eventScopes, toolInputDeltas: true }, ack);
+    expect(eventManagerMock.subscribe).toHaveBeenCalledWith(socket, { eventTypes: ['log'], eventScopes, toolInputDeltas: true });
     expect(eventManagerMock.subscribe).toHaveBeenCalledBefore(ack);
     expect(ack).toHaveBeenCalledExactlyOnceWith(true);
   });

@@ -6,6 +6,20 @@ import type { TodoItem, ToolData, ToolInputChunkData, ToolMessage } from '@commo
 import { useApi } from '@/contexts/ApiContext';
 import { setMessages, setTodoItems, touchTaskActivity } from '@/stores/taskStore';
 
+const getToolInputArgs = ({ partialArgs, argsDelta }: ToolInputChunkData, previous: Record<string, unknown> = {}): Record<string, unknown> => {
+  if (!argsDelta) {
+    return (partialArgs as Record<string, unknown> | undefined) ?? previous;
+  }
+  if (!argsDelta.set && !argsDelta.append) {
+    return previous;
+  }
+  const appended = Object.entries(argsDelta.append ?? {}).map(([key, suffix]) => {
+    const prefix = previous[key];
+    return [key, typeof prefix === 'string' ? prefix + suffix : suffix];
+  });
+  return { ...previous, ...argsDelta.set, ...Object.fromEntries(appended) };
+};
+
 const applyTodoToolUpdate = (taskId: string, toolName: string, args: Record<string, unknown> | undefined, response: string | undefined) => {
   try {
     switch (toolName) {
@@ -58,7 +72,8 @@ export const useTaskToolHandlers = (baseDir: string, taskId: string) => {
   );
 
   const handleToolInputChunk = useCallback(
-    ({ toolCallId, serverName, toolName, partialArgs, isComplete, promptContext }: ToolInputChunkData) => {
+    (chunk: ToolInputChunkData) => {
+      const { toolCallId, serverName, toolName, isComplete, promptContext } = chunk;
       if (serverName === TODO_TOOL_GROUP_NAME) {
         return;
       }
@@ -71,7 +86,7 @@ export const useTaskToolHandlers = (baseDir: string, taskId: string) => {
           const existing = updated[existingIndex] as ToolMessage;
           updated[existingIndex] = {
             ...existing,
-            args: (partialArgs as Record<string, unknown>) || existing.args,
+            args: getToolInputArgs(chunk, existing.args),
             isStreaming: !isComplete,
             promptContext: promptContext ?? existing.promptContext,
           } as ToolMessage;
@@ -82,7 +97,7 @@ export const useTaskToolHandlers = (baseDir: string, taskId: string) => {
           type: 'tool',
           serverName: serverName || '',
           toolName: toolName || '',
-          args: (partialArgs as Record<string, unknown>) || {},
+          args: getToolInputArgs(chunk),
           content: '',
           isStreaming: !isComplete,
           promptContext,

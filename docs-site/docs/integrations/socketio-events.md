@@ -212,6 +212,13 @@ Emitted when AI model information is updated.
 
 ### Tool and Command Events
 
+#### `tool-input-chunk`
+Emitted while the model prepares a tool call. Track previews by `baseDir`, `taskId` and `toolCallId`. By default, each event includes a full `partialArgs` snapshot.
+
+To reduce bandwidth, include `toolInputDeltas: true` in the `subscribe-events` message. The first update after subscribing or reconnecting is a snapshot. Replace the preview whenever `partialArgs` is present. For subsequent `argsDelta` updates, replace the top-level fields in `set` and append the strings in `append` to their respective fields. Either map can be absent.
+
+When `isComplete` is true, the preview has ended. The `tool` event's `args` are authoritative.
+
 #### `tool`
 Emitted during tool execution.
 

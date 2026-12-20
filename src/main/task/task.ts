@@ -47,7 +47,6 @@ import {
   ToolApprovalState,
   ToolCallPart,
   ToolData,
-  ToolInputChunkData,
   ToolResultPart,
   UpdatedFile,
   UpdatedFilesGroupMode,
@@ -60,7 +59,6 @@ import {
   WorkingMode,
   UncommittedFiles,
 } from '@common/types';
-import { parsePartialJson } from 'ai';
 import {
   buildUserContent,
   extractImagesFromContent,
@@ -93,6 +91,7 @@ import type { WatchHandle } from '@/file-watcher-manager';
 import type { SmartCompactionPassSelection } from '@/agent/smart-compaction';
 import type { ContextGenerationOptions, ContextGenerationResult } from '@common/extensions';
 
+import { ToolInputStream } from '@/task/tool-input-stream';
 import { shutdown } from '@/shutdown';
 import { translate } from '@/utils/i18n';
 import { ExtensionEventMap, ExtensionManager } from '@/extensions/extension-manager';
@@ -142,7 +141,7 @@ import {
 
 export const INTERNAL_TASK_ID = 'internal';
 export const RESPONSE_CHUNK_FLUSH_INTERVAL_MS = 10;
-export const TOOL_INPUT_FLUSH_INTERVAL_MS = 50;
+export { TOOL_INPUT_FLUSH_INTERVAL_MS } from '@/task/tool-input-stream';
 
 export const EMPTY_TASK_DATA: TaskData = {
   id: '',
@@ -186,16 +185,7 @@ export class Task {
   private autocompletionAllFiles: string[] | null = null;
   private agentRunResolves: (() => void)[] = [];
   private responseChunkMap: Map<string, { contentBuffer: string; reasoningBuffer: string; interval: NodeJS.Timeout }> = new Map();
-  private toolInputChunkMap: Map<
-    string,
-    {
-      accumulatedDelta: string;
-      serverName: string;
-      toolName: string;
-      promptContext?: PromptContext;
-      interval: NodeJS.Timeout | null;
-    }
-  > = new Map();
+  private readonly toolInputStreams = new Map<string, ToolInputStream>();
   private isDeterminingTaskState = false;
   private resolutionAbortControllers: Record<string, AbortController> = {};
   private lastGitError: { action: string; message: string } | null = null;
@@ -776,6 +766,11 @@ export class Task {
 
     await this.init(readonly);
 
+    // Previously unopened tasks discard previews even if the renderer already subscribed.
+    for (const stream of this.toolInputStreams.values()) {
+      stream.requestSnapshot();
+    }
+
     const mode = this.getCurrentMode();
     const state: TaskStateData = {
       messages: this.contextManager.getContextMessagesData(),
@@ -930,12 +925,10 @@ export class Task {
     }
     this.responseChunkMap.clear();
 
-    for (const entry of this.toolInputChunkMap.values()) {
-      if (entry.interval) {
-        clearInterval(entry.interval);
-      }
+    for (const stream of this.toolInputStreams.values()) {
+      stream.cancel();
     }
-    this.toolInputChunkMap.clear();
+    this.toolInputStreams.clear();
   }
 
   public async close(clearContext = false, cleanupEmptyTask = true) {
@@ -1944,78 +1937,25 @@ export class Task {
   }
 
   public startToolInput(toolCallId: string, serverName: string, toolName: string, promptContext?: PromptContext): void {
-    this.toolInputChunkMap.set(toolCallId, {
-      accumulatedDelta: '',
-      serverName,
-      toolName,
-      promptContext,
-      interval: null,
-    });
-    this.sendToolInputChunk(toolCallId, {}, false);
+    this.toolInputStreams.get(toolCallId)?.cancel();
+    const stream = new ToolInputStream(
+      { baseDir: this.project.baseDir, taskId: this.taskId, toolCallId, serverName, toolName, promptContext },
+      (data, change) => {
+        if (data.isComplete) {
+          this.toolInputStreams.delete(toolCallId);
+        }
+        this.eventManager.sendToolInputChunk(data, change);
+      },
+    );
+    this.toolInputStreams.set(toolCallId, stream);
   }
 
   public processToolInputDelta(toolCallId: string, delta: string): void {
-    const entry = this.toolInputChunkMap.get(toolCallId);
-    if (!entry) {
-      return;
-    }
-    entry.accumulatedDelta += delta;
-    if (!entry.interval) {
-      entry.interval = setInterval(async () => {
-        await this.flushToolInput(toolCallId, false);
-      }, TOOL_INPUT_FLUSH_INTERVAL_MS);
-    }
+    this.toolInputStreams.get(toolCallId)?.append(delta);
   }
 
   public finishToolInput(toolCallId: string): void {
-    const entry = this.toolInputChunkMap.get(toolCallId);
-    if (!entry) {
-      return;
-    }
-    if (entry.interval) {
-      clearInterval(entry.interval);
-      entry.interval = null;
-    }
-    void this.flushToolInput(toolCallId, true);
-  }
-
-  private async flushToolInput(toolCallId: string, isComplete: boolean): Promise<void> {
-    const entry = this.toolInputChunkMap.get(toolCallId);
-    if (!entry) {
-      return;
-    }
-
-    let partialArgs: unknown = undefined;
-    try {
-      const result = await parsePartialJson(entry.accumulatedDelta);
-      if (result.state !== 'failed-parse' && result.state !== 'undefined-input') {
-        partialArgs = result.value;
-      }
-    } catch {
-      // Graceful fallback — skip this flush
-    }
-
-    if (partialArgs !== undefined || isComplete) {
-      this.sendToolInputChunk(toolCallId, partialArgs, isComplete);
-    }
-  }
-
-  private sendToolInputChunk(toolCallId: string, partialArgs: unknown, isComplete: boolean): void {
-    const entry = this.toolInputChunkMap.get(toolCallId);
-    if (!entry) {
-      return;
-    }
-    const data: ToolInputChunkData = {
-      baseDir: this.project.baseDir,
-      taskId: this.taskId,
-      toolCallId,
-      serverName: entry.serverName,
-      toolName: entry.toolName,
-      partialArgs,
-      isComplete,
-      promptContext: entry.promptContext,
-    };
-    this.eventManager.sendToolInputChunk(data);
+    void this.toolInputStreams.get(toolCallId)?.finish();
   }
 
   private notifyIfEnabled(title: string, text: string) {
@@ -3492,13 +3432,8 @@ export class Task {
       return;
     }
 
-    const toolInputEntry = this.toolInputChunkMap.get(id);
-    if (toolInputEntry) {
-      if (toolInputEntry.interval) {
-        clearInterval(toolInputEntry.interval);
-      }
-      this.toolInputChunkMap.delete(id);
-    }
+    this.toolInputStreams.get(id)?.cancel();
+    this.toolInputStreams.delete(id);
 
     logger.debug('Sending tool message:', {
       id,

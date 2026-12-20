@@ -266,6 +266,7 @@ describe('BrowserApi scoped event subscriptions', () => {
     expect(mocks.emitWithAck).toHaveBeenCalledTimes(1);
     expect(mocks.emitWithAck).toHaveBeenCalledWith('message', {
       action: 'subscribe-events',
+      toolInputDeltas: true,
       eventTypes: ['response-chunk', 'settings-updated', 'task-updated', 'updated-files-updated'],
       eventScopes: {
         'settings-updated': { all: true },
@@ -286,6 +287,7 @@ describe('BrowserApi scoped event subscriptions', () => {
     expect(mocks.emitWithAck).toHaveBeenCalledTimes(2);
     expect(mocks.emitWithAck).toHaveBeenLastCalledWith('message', {
       action: 'subscribe-events',
+      toolInputDeltas: true,
       eventTypes: [],
       eventScopes: {},
     });
@@ -371,6 +373,7 @@ describe('BrowserApi scoped event subscriptions', () => {
     expect(mocks.emitWithAck).toHaveBeenCalledTimes(1);
     expect(mocks.emitWithAck).toHaveBeenCalledWith('message', {
       action: 'subscribe-events',
+      toolInputDeltas: true,
       eventTypes: ['log'],
       eventScopes: {
         log: { tasks: [{ baseDir: '/project', taskId: 'task-1' }] },
