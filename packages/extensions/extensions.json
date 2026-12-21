@@ -365,7 +365,7 @@
         "tools",
         "code-intelligence"
       ],
-      "installCount": 144
+      "installCount": 145
     },
     {
       "id": "plannotator",
@@ -500,7 +500,7 @@
       "capabilities": [
         "metrics"
       ],
-      "installCount": 207
+      "installCount": 208
     },
     {
       "id": "verifier",
