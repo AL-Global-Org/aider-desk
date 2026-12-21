@@ -67,7 +67,7 @@
       "capabilities": [
         "providers"
       ],
-      "installCount": 47
+      "installCount": 48
     },
     {
       "id": "jev",
@@ -92,7 +92,7 @@
         "tools",
         "ui"
       ],
-      "installCount": 73
+      "installCount": 74
     },
     {
       "id": "wakatime",
@@ -163,7 +163,7 @@
       "capabilities": [
         "modes"
       ],
-      "installCount": 238
+      "installCount": 240
     },
     {
       "id": "protected-paths",
@@ -175,7 +175,7 @@
       "capabilities": [
         "security"
       ],
-      "installCount": 93
+      "installCount": 95
     },
     {
       "id": "permission-gate",
@@ -221,7 +221,7 @@
       "capabilities": [
         "context"
       ],
-      "installCount": 124
+      "installCount": 125
     },
     {
       "id": "learn",
@@ -234,7 +234,7 @@
         "commands",
         "tools"
       ],
-      "installCount": 166
+      "installCount": 167
     },
     {
       "id": "legacy-system-prompt",
@@ -291,7 +291,7 @@
         "linux",
         "macos"
       ],
-      "installCount": 60
+      "installCount": 61
     },
     {
       "id": "redact-secrets",
@@ -352,7 +352,7 @@
       "capabilities": [
         "context"
       ],
-      "installCount": 52
+      "installCount": 53
     },
     {
       "id": "lsp",
@@ -365,7 +365,7 @@
         "tools",
         "code-intelligence"
       ],
-      "installCount": 145
+      "installCount": 146
     },
     {
       "id": "plannotator",
@@ -392,7 +392,7 @@
       "capabilities": [
         "tools"
       ],
-      "installCount": 71
+      "installCount": 72
     },
     {
       "id": "ui-placement-demo",
@@ -441,7 +441,7 @@
       "capabilities": [
         "providers"
       ],
-      "installCount": 83
+      "installCount": 85
     },
     {
       "id": "fff",
@@ -458,7 +458,7 @@
         "linux",
         "macos"
       ],
-      "installCount": 77
+      "installCount": 78
     },
     {
       "id": "searxng-search",
@@ -500,7 +500,7 @@
       "capabilities": [
         "metrics"
       ],
-      "installCount": 208
+      "installCount": 210
     },
     {
       "id": "verifier",
@@ -615,7 +615,7 @@
         "tools",
         "search"
       ],
-      "installCount": 163
+      "installCount": 165
     },
     {
       "id": "kanban",
@@ -665,7 +665,7 @@
         "tools",
         "search"
       ],
-      "installCount": 104
+      "installCount": 105
     },
     {
       "id": "destructive-command-guard",
@@ -678,7 +678,7 @@
         "security",
         "commands"
       ],
-      "installCount": 84
+      "installCount": 85
     },
     {
       "id": "git-log",
@@ -690,7 +690,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 95
+      "installCount": 96
     },
     {
       "id": "skill-gallery",
@@ -728,7 +728,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 259
+      "installCount": 261
     },
     {
       "id": "dbx",
