@@ -79,7 +79,7 @@
       "capabilities": [
         "tools"
       ],
-      "installCount": 33
+      "installCount": 34
     },
     {
       "id": "binary-files",
@@ -441,7 +441,7 @@
       "capabilities": [
         "providers"
       ],
-      "installCount": 82
+      "installCount": 83
     },
     {
       "id": "fff",
@@ -488,7 +488,7 @@
         "linux",
         "macos"
       ],
-      "installCount": 30
+      "installCount": 31
     },
     {
       "id": "tps-counter",
@@ -602,7 +602,7 @@
         "events",
         "ui"
       ],
-      "installCount": 76
+      "installCount": 78
     },
     {
       "id": "codegraph",
@@ -627,7 +627,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 88
+      "installCount": 89
     },
     {
       "id": "doom",
@@ -678,7 +678,7 @@
         "security",
         "commands"
       ],
-      "installCount": 83
+      "installCount": 84
     },
     {
       "id": "git-log",
@@ -690,7 +690,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 92
+      "installCount": 95
     },
     {
       "id": "skill-gallery",
@@ -702,7 +702,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 268
+      "installCount": 269
     },
     {
       "id": "task-scheduler",
