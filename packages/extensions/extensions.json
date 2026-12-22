@@ -141,7 +141,7 @@
         "tools",
         "ui"
       ],
-      "installCount": 87
+      "installCount": 88
     },
     {
       "id": "theme",
@@ -163,7 +163,7 @@
       "capabilities": [
         "modes"
       ],
-      "installCount": 240
+      "installCount": 242
     },
     {
       "id": "protected-paths",
@@ -175,7 +175,7 @@
       "capabilities": [
         "security"
       ],
-      "installCount": 95
+      "installCount": 96
     },
     {
       "id": "permission-gate",
@@ -221,7 +221,7 @@
       "capabilities": [
         "context"
       ],
-      "installCount": 125
+      "installCount": 126
     },
     {
       "id": "learn",
@@ -234,7 +234,7 @@
         "commands",
         "tools"
       ],
-      "installCount": 167
+      "installCount": 168
     },
     {
       "id": "legacy-system-prompt",
@@ -258,7 +258,7 @@
       "capabilities": [
         "notifications"
       ],
-      "installCount": 60
+      "installCount": 61
     },
     {
       "id": "sandbox",
@@ -340,7 +340,7 @@
         "context",
         "commands"
       ],
-      "installCount": 132
+      "installCount": 133
     },
     {
       "id": "context-autocompletion-words",
@@ -365,7 +365,7 @@
         "tools",
         "code-intelligence"
       ],
-      "installCount": 146
+      "installCount": 147
     },
     {
       "id": "plannotator",
@@ -471,7 +471,7 @@
         "tools",
         "search"
       ],
-      "installCount": 64
+      "installCount": 66
     },
     {
       "id": "seek",
@@ -488,7 +488,7 @@
         "linux",
         "macos"
       ],
-      "installCount": 31
+      "installCount": 32
     },
     {
       "id": "tps-counter",
@@ -500,7 +500,7 @@
       "capabilities": [
         "metrics"
       ],
-      "installCount": 210
+      "installCount": 212
     },
     {
       "id": "verifier",
@@ -513,7 +513,7 @@
         "workflows",
         "ui"
       ],
-      "installCount": 102
+      "installCount": 103
     },
     {
       "id": "bmad",
@@ -602,7 +602,7 @@
         "events",
         "ui"
       ],
-      "installCount": 78
+      "installCount": 79
     },
     {
       "id": "codegraph",
@@ -615,7 +615,7 @@
         "tools",
         "search"
       ],
-      "installCount": 165
+      "installCount": 167
     },
     {
       "id": "kanban",
@@ -665,7 +665,7 @@
         "tools",
         "search"
       ],
-      "installCount": 105
+      "installCount": 107
     },
     {
       "id": "destructive-command-guard",
@@ -678,7 +678,7 @@
         "security",
         "commands"
       ],
-      "installCount": 85
+      "installCount": 86
     },
     {
       "id": "git-log",
@@ -690,7 +690,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 96
+      "installCount": 98
     },
     {
       "id": "skill-gallery",
@@ -702,7 +702,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 269
+      "installCount": 271
     },
     {
       "id": "task-scheduler",
@@ -728,7 +728,7 @@
       "capabilities": [
         "ui"
       ],
-      "installCount": 261
+      "installCount": 263
     },
     {
       "id": "dbx",
