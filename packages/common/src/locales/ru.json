@@ -715,6 +715,7 @@
     },
     "extensions": {
       "uiErrorIn": "Ошибка в {{component}}",
+      "moreActions": "Дополнительные действия",
       "loading": "Загрузка расширений...",
       "tabs": {
         "installed": "Установленные",

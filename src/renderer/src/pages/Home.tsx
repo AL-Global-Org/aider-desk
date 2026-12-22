@@ -515,7 +515,7 @@ export const Home = () => {
             onUpdateGroups={handleUpdateProjectTabGroups}
           />
           <div className="flex items-center flex-shrink-0">
-            <ExtensionComponentWrapper placement="header-right" projectDir={activeProject ?? undefined} />
+            <ExtensionComponentWrapper placement="header-right" projectDir={activeProject ?? undefined} responsive="menu" />
             {showUpdateIcon && (
               <IconButton
                 icon={<MdUpload className="h-5 w-5 text-text-primary animate-pulse animate-slow" />}

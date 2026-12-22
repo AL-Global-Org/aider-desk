@@ -4,6 +4,7 @@
 
 - streamlined default system prompt, workflow template, important reminders, and skill/memory tool descriptions into concise Markdown to reduce token usage while preserving autonomy-mode planning, memory reminders, and tool behavior
 - added a count badge on the terminal button in the task control bar showing the number of currently open terminals
+- added responsive overflow menu for extension UI components in the top bar on small devices, collapsing them behind a ⋯ button instead of rendering inline
 
 ## [0.97.0]
 

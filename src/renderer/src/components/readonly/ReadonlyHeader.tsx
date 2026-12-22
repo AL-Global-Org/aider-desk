@@ -40,7 +40,7 @@ export const ReadonlyHeader = ({ projects, projectDir, onSelectProject }: Props)
         })}
       </nav>
       <ExtensionComponentWrapper placement="header-left" />
-      <ExtensionComponentWrapper placement="header-right" />
+      <ExtensionComponentWrapper placement="header-right" responsive="menu" />
     </header>
   );
 };

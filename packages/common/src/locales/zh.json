@@ -715,6 +715,7 @@
     },
     "extensions": {
       "uiErrorIn": "{{component}} 中出现错误",
+      "moreActions": "更多操作",
       "loading": "正在加载扩展...",
       "tabs": {
         "installed": "已安装",

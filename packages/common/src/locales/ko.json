@@ -714,6 +714,7 @@
     },
     "extensions": {
       "uiErrorIn": "{{component}}에서 오류 발생",
+      "moreActions": "추가 작업",
       "loading": "확장을 불러오는 중...",
       "tabs": {
         "installed": "설치됨",
