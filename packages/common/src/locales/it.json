@@ -1977,7 +1977,7 @@
     "savePrompt": "Salva richiesta",
     "savePromptDescription": "Salva richiesta senza eseguire",
     "saveError": "Impossibile salvare la richiesta: {{error}}",
-    "autonomyManualTooltip": "Modalità manuale: Ogni esecuzione di strumento e piano richiede la tua approvazione esplicita prima di procedere. Ideale per codebase non familiari o operazioni rischiose.",
+    "autonomyManualTooltip": "Modalità manuale: approvi i piani prima che vengano attuati. L’agente rispetta le tue impostazioni di approvazione degli strumenti ed esegue strumenti e comandi già autorizzati senza chiedere conferma.",
     "autonomyGuidedTooltip": "Modalità guidata: L'agente pianifica prima di agire e attende la tua approvazione prima di eseguire le modifiche. Le esecioni degli strumenti sono approvate automaticamente. Ideale per lo sviluppo quotidiano.",
     "autonomyAutonomousTooltip": "Modalità autonoma: l'agente pianifica ed esegue senza interruzioni fino al completamento del compito. Ideale per compiti affidabili in cui desideri allontanarti.",
     "autonomyLockTooltip": "Il blocco mantiene la modalità di autonomia corrente per i compiti creati di recente",

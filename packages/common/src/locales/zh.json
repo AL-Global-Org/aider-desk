@@ -1979,7 +1979,7 @@
     "savePrompt": "保存提示",
     "savePromptDescription": "保存提示而不执行",
     "saveError": "保存提示失败: {{error}}",
-    "autonomyManualTooltip": "手动模式：每次工具执行和计划都需要您的明确批准才能继续。适用于不熟悉的代码库或高风险操作。",
+    "autonomyManualTooltip": "手动模式：实施前需由你批准计划。智能体遵循你的工具审批设置，执行已预先批准的工具和命令时不会再次询问。",
     "autonomyGuidedTooltip": "引导模式：代理在行动前制定计划，并等待您的批准后再执行更改。工具执行自动批准。适用于日常开发。",
     "autonomyAutonomousTooltip": "自主模式：代理不间断地规划和执行，直到任务完成。适用于您想离开的受信任任务。",
     "autonomyLockTooltip": "锁定后，新建任务将保持当前自主模式",

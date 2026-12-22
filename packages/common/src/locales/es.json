@@ -1981,7 +1981,7 @@
     "savePrompt": "Guardar prompt",
     "savePromptDescription": "Guardar el prompt sin ejecutarlo",
     "saveError": "No se pudo guardar el prompt: {{error}}",
-    "autonomyManualTooltip": "Modo manual: cada ejecución de herramienta y cada plan requieren tu aprobación explícita antes de continuar. Ideal para código que no conoces u operaciones riesgosas.",
+    "autonomyManualTooltip": "Modo manual: apruebas los planes antes de su implementación. El agente respeta tus ajustes de aprobación de herramientas y ejecuta las herramientas y los comandos preaprobados sin preguntar.",
     "autonomyGuidedTooltip": "Modo guiado: el agente planifica antes de actuar y espera tu aprobación antes de aplicar cambios. Las herramientas se aprueban automáticamente. Ideal para el desarrollo diario.",
     "autonomyAutonomousTooltip": "Modo autónomo: el agente planifica y ejecuta sin interrupciones hasta terminar la tarea. Ideal para tareas de confianza en las que quieres desentenderte.",
     "autonomyLockTooltip": "Bloquear mantiene el modo de autonomía actual para las tareas nuevas",

@@ -1979,7 +1979,7 @@
     "savePrompt": "Save Prompt",
     "savePromptDescription": "Save prompt without executing",
     "saveError": "Failed to save prompt: {{error}}",
-    "autonomyManualTooltip": "Manual mode: Every tool execution and plan requires your explicit approval before proceeding. Best for unfamiliar codebases or risky operations.",
+    "autonomyManualTooltip": "Manual mode: You approve plans before implementation. The agent follows your tool approval settings and runs pre-approved tools and commands without asking.",
     "autonomyGuidedTooltip": "Guided mode: The agent plans before acting and waits for your approval before executing changes. Tool executions are auto-approved. Best for everyday development.",
     "autonomyAutonomousTooltip": "Autonomous mode: The agent plans and executes without interruption until the task is complete. Best for trusted tasks where you want to step away.",
     "autonomyLockTooltip": "Locking keeps the current autonomy mode for newly created tasks",

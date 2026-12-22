@@ -1975,7 +1975,7 @@
     "savePrompt": "Prompt speichern",
     "savePromptDescription": "Prompt speichern, ohne ihn auszuführen",
     "saveError": "Prompt konnte nicht gespeichert werden: {{error}}",
-    "autonomyManualTooltip": "Manueller Modus: Jede Werkzeugausführung und jeder Plan erfordert Ihre ausdrückliche Genehmigung, bevor fortgefahren wird. Am besten für unbekannte Codebasen oder riskante Vorgänge.",
+    "autonomyManualTooltip": "Manueller Modus: Sie bestätigen Pläne vor der Umsetzung. Der Agent beachtet Ihre Einstellungen zur Werkzeugfreigabe und führt vorab genehmigte Werkzeuge und Befehle ohne Rückfrage aus.",
     "autonomyGuidedTooltip": "Geführter Modus: Der Agent plant, bevor er handelt, und wartet auf Ihre Genehmigung, bevor Änderungen ausgeführt werden. Werkzeugausführungen werden automatisch genehmigt. Am besten für die alltägliche Entwicklung.",
     "autonomyAutonomousTooltip": "Autonomer Modus: Der Agent plant und führt ohne Unterbrechung aus, bis die Aufgabe abgeschlossen ist. Am besten für vertrauenswürdige Aufgaben, bei denen Sie wegtreten möchten.",
     "autonomyLockTooltip": "Durch das Sperren wird der aktuelle Autonomiemodus für neu erstellte Aufgaben beibehalten",
