@@ -12,6 +12,7 @@ import { AutonomySelector } from '@/components/PromptField/AutonomySelector';
 import { Button } from '@/components/common/Button';
 import { ExtensionComponentWrapper } from '@/components/extensions/ExtensionComponentWrapper';
 import { useProjectSettings } from '@/contexts/ProjectSettingsContext';
+import { getSessionKey, getPinnedSessionKey, useTerminalTabs } from '@/stores/terminalStore';
 
 export type TaskControlBarRef = {
   openAgentProfileSelector: () => void;
@@ -55,6 +56,11 @@ export const TaskControlBar = forwardRef<TaskControlBarRef, Props>(
     const { t } = useTranslation();
     const { projectSettings, saveProjectSettings } = useProjectSettings();
     const agentSelectorRef = useRef<AgentSelectorRef>(null);
+    const taskSessionKey = getSessionKey(baseDir, task.id);
+    const pinnedSessionKey = getPinnedSessionKey(baseDir);
+    const taskTabs = useTerminalTabs(taskSessionKey);
+    const pinnedTabs = useTerminalTabs(pinnedSessionKey);
+    const openTerminalCount = taskTabs.length + pinnedTabs.length;
 
     useImperativeHandle(ref, () => ({
       openAgentProfileSelector: () => agentSelectorRef.current?.open(),
@@ -85,7 +91,14 @@ export const TaskControlBar = forwardRef<TaskControlBarRef, Props>(
             <ExtensionComponentWrapper placement="task-input-toolbar-right" />
             {toggleTerminal && (
               <Button variant="text" color="tertiary" onClick={toggleTerminal} className={terminalVisible ? 'bg-bg-secondary-light' : ''} size="xs">
-                <VscTerminal className="w-3.5 h-3.5 mr-1 text-text-secondary" />
+                <span className="relative mr-1 flex items-center">
+                  <VscTerminal className="w-3.5 h-3.5 text-text-secondary" />
+                  {openTerminalCount > 0 && (
+                    <span className="absolute -top-1 -right-1.5 flex h-2.5 min-w-2.5 items-center justify-center rounded-full bg-bg-tertiary px-0.5 text-[8px] leading-none font-semibold text-text-secondary">
+                      {openTerminalCount}
+                    </span>
+                  )}
+                </span>
                 <span className="hidden sm:inline text-2xs text-text-secondary">{t('terminal.tabLabel')}</span>
               </Button>
             )}
