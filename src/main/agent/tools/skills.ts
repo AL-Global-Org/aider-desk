@@ -16,7 +16,7 @@ const getActivateSkillDescription = (skills: Skill[]): string => {
   const availableSkills = skills
     .map((skill) => {
       const location = skill.mcpServer ? `${skill.location} (${skill.mcpServer})` : skill.location;
-      return `<skill>\n<name>\n${skill.name}\n</name>\n<description>\n${skill.description}\n</description>\n<location>\n${location}\n</location>\n</skill>`;
+      return `- ${skill.name} (${location}): ${skill.description}`;
     })
     .join('\n');
 

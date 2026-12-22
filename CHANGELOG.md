@@ -1,5 +1,9 @@
 # Changelog
 
+## [UNRELEASED]
+
+- streamlined default system prompt, workflow template, important reminders, and skill/memory tool descriptions into concise Markdown to reduce token usage while preserving autonomy-mode planning, memory reminders, and tool behavior
+
 ## [0.97.0]
 
 - added configurable Bind Address for the REST API server (overridable via `AIDER_DESK_HOST`) with live rebinding on start/stop, loopback-only binding while stopped, and persisting edited server settings when starting

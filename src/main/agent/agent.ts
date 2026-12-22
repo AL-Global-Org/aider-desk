@@ -751,7 +751,6 @@ export class Agent {
     }
 
     const settings = this.store.getSettings();
-    const projectProfiles = this.agentProfileManager.getProjectProfiles(task.project);
     const providers = this.modelManager.getProviders();
 
     let initiallyResolvedProvider = providers.find((p) => p.id === profile.provider);
@@ -1148,7 +1147,6 @@ export class Agent {
           cacheControl,
           task,
           profile,
-          projectProfiles,
           initialUserRequestMessageIndex,
           this.extensionManager,
           this.getAttachmentFilterOptions(provider.id, modelName, allowAttachmentWarnings),
@@ -2309,7 +2307,6 @@ export class Agent {
       this.modelManager.getCacheControl(provider, profile.model),
       task,
       profile,
-      this.agentProfileManager.getProjectProfiles(task.project),
       userIndex,
       this.extensionManager,
       this.getAttachmentFilterOptions(provider.id, profile.model, true),
@@ -2398,7 +2395,6 @@ export class Agent {
             cacheControl,
             null,
             null,
-            [],
             -1,
             this.extensionManager,
             this.getAttachmentFilterOptions(provider.id, modelName, true),
@@ -2483,7 +2479,6 @@ export class Agent {
             cacheControl,
             null,
             null,
-            [],
             -1,
             this.extensionManager,
             this.getAttachmentFilterOptions(provider.id, modelName, true),
@@ -2517,6 +2512,7 @@ export class Agent {
       providerId,
       modelName,
       allowWarnings,
+      memoryEnabled: this.store.getSettings()?.memory?.enabled,
       resolveModalities: (resolvedProviderId: string, resolvedModelName: string) => this.modelManager.getModelModalities(resolvedProviderId, resolvedModelName),
     };
   }
@@ -2544,7 +2540,6 @@ export class Agent {
         cacheControl,
         task,
         profile,
-        this.agentProfileManager.getProjectProfiles(task.project),
         userRequestMessageIndex,
         undefined,
         this.getAttachmentFilterOptions(provider.id, profile.model, false),

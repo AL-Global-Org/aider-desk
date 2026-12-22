@@ -59,7 +59,7 @@ describe('Skills Tools - activate_skill', () => {
 
     const tool = await getActivateSkillTool();
 
-    expect(tool.description).toContain('<name>\nnormal\n</name>');
+    expect(tool.description).toContain('- normal (global): Normal skill');
     expect(tool.description).not.toContain('manual-only');
   });
 
@@ -68,7 +68,7 @@ describe('Skills Tools - activate_skill', () => {
 
     const tool = await getActivateSkillTool();
 
-    expect(tool.description).toContain('<name>\nagent-only\n</name>');
+    expect(tool.description).toContain('- agent-only (global): Agent only skill');
   });
 
   it('allows the agent to activate a skill with user-invocable false', async () => {

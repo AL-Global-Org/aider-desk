@@ -1,5 +1,4 @@
-import { type AgentProfile, AutonomyMode, InvocationMode, ToolApprovalState } from '@common/types';
-import { getSubagentId, isSubagentEnabled } from '@common/agent';
+import { type AgentProfile, AutonomyMode, ToolApprovalState } from '@common/types';
 import {
   MEMORY_TOOL_GROUP_NAME,
   MEMORY_TOOL_RETRIEVE,
@@ -16,10 +15,10 @@ import type { ExtensionManager } from '@/extensions';
 export const addImportantReminders = async (
   task: Task,
   profile: AgentProfile,
-  projectProfiles: AgentProfile[],
   userRequestMessageIndex: number,
   messages: ModelMessage[],
   extensionManager?: ExtensionManager,
+  memoryEnabled: boolean = true,
 ): Promise<ModelMessage[]> => {
   if (userRequestMessageIndex === -1) {
     return messages;
@@ -33,44 +32,31 @@ export const addImportantReminders = async (
 
   if (profile.useTodoTools) {
     reminders.push(
-      `Always use the TODO list tools to manage the tasks, even if small ones. Before any analyze use ${TODO_TOOL_GROUP_NAME}${TOOL_GROUP_NAME_SEPARATOR}${TODO_TOOL_GET_ITEMS} to check the current list of tasks and in case it's related to the current request, resume the existing tasks.`,
+      `Use the todo tools to track multi-step tasks; on a new prompt, check with ${TODO_TOOL_GROUP_NAME}${TOOL_GROUP_NAME_SEPARATOR}${TODO_TOOL_GET_ITEMS} to resume or clear.`,
     );
-  }
-
-  // Add reminder about automatic subagents
-  if (profile.useSubagents) {
-    const enabledSubagents = projectProfiles.filter((agentProfile) => isSubagentEnabled(agentProfile, profile));
-    const automaticSubagents = enabledSubagents.filter(
-      (agentProfile) => agentProfile.subagent.invocationMode === InvocationMode.Automatic && agentProfile.subagent.description,
-    );
-
-    if (automaticSubagents.length > 0) {
-      const subagents = automaticSubagents.map((subagent) => `    - ${getSubagentId(subagent)}: ${subagent.subagent.description}`).join('\n');
-      reminders.push(`Use the following automatic subagents when appropriate based on their descriptions:\n${subagents}`);
-    }
   }
 
   const shouldPresentPlan = task.task.autonomyMode !== AutonomyMode.Autonomous;
   if (shouldPresentPlan && !profile.isSubagent) {
-    reminders.push('Before making any complex changes, present the plan and wait for my approval.');
+    reminders.push('Before making non-trivial changes, present a concise plan and wait for my approval.');
   }
 
-  // Add reminder about worktree mode
   if (task.getTaskDir() !== task.getProjectDir()) {
     reminders.push(`You are working in worktree mode inside ${task.getTaskDir()}. Modify files inside that directory when making changes.`);
   }
 
-  if (profile.useMemoryTools) {
+  if (memoryEnabled && profile.useMemoryTools) {
     const retrieveMemoryAllowed =
       profile.toolApprovals[`${MEMORY_TOOL_GROUP_NAME}${TOOL_GROUP_NAME_SEPARATOR}${MEMORY_TOOL_RETRIEVE}`] !== ToolApprovalState.Never;
     const storeMemoryAllowed = profile.toolApprovals[`${MEMORY_TOOL_GROUP_NAME}${TOOL_GROUP_NAME_SEPARATOR}${MEMORY_TOOL_STORE}`] !== ToolApprovalState.Never;
-    if (retrieveMemoryAllowed) {
-      reminders.push('Retrieve relevant memories at the beginning of a task to see if there is any relevant information.');
-    }
-    if (storeMemoryAllowed) {
+    if (retrieveMemoryAllowed && storeMemoryAllowed) {
       reminders.push(
-        'Store important general outcomes, decisions, patterns, and user preferences in memory for future tasks after the task is completed. Do not store task-specific information that is not relevant to future tasks.',
+        'Retrieve relevant memories before non-trivial work, and silently store only durable, reusable preferences, decisions, or patterns afterward.',
       );
+    } else if (retrieveMemoryAllowed) {
+      reminders.push('Retrieve relevant memories before non-trivial work when prior context may apply.');
+    } else if (storeMemoryAllowed) {
+      reminders.push('After completing work, silently store only durable, reusable preferences, decisions, or patterns.');
     }
   }
 
@@ -94,9 +80,7 @@ export const addImportantReminders = async (
     return messages;
   }
 
-  if (remindersContent.trim()) {
-    remindersContent = `\n\n<ThisIsImportant>\n${remindersContent}\n</ThisIsImportant>`;
-  }
+  remindersContent = `\n\n<ThisIsImportant>\n${remindersContent}\n</ThisIsImportant>`;
 
   const updatedFirstUserMessage: UserModelMessage =
     typeof userRequestMessage.content === 'string'

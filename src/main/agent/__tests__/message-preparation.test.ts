@@ -1,6 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
-import { AIDER_TOOL_GROUP_NAME, AIDER_TOOL_RUN_PROMPT, SUBAGENTS_TOOL_GROUP_NAME, SUBAGENTS_TOOL_RUN_TASK, TOOL_GROUP_NAME_SEPARATOR } from '@common/tools';
-import { ModelModality } from '@common/types';
+import {
+  AIDER_TOOL_GROUP_NAME,
+  AIDER_TOOL_RUN_PROMPT,
+  MEMORY_TOOL_GROUP_NAME,
+  MEMORY_TOOL_RETRIEVE,
+  MEMORY_TOOL_STORE,
+  SUBAGENTS_TOOL_GROUP_NAME,
+  SUBAGENTS_TOOL_RUN_TASK,
+  TOOL_GROUP_NAME_SEPARATOR,
+} from '@common/tools';
+import { AutonomyMode, ModelModality, ToolApprovalState } from '@common/types';
 import { DEFAULT_AGENT_PROFILE } from '@common/agent';
 
 import { prepareMessagesForModel } from '../message-preparation';
@@ -124,7 +133,7 @@ describe('message preparation hooks', () => {
       return payload;
     });
     const messages = [subagentMessage()];
-    const result = await prepareMessagesForModel(messages, undefined, task, null, [], -1, extensionManager(dispatchEvent));
+    const result = await prepareMessagesForModel(messages, undefined, task, null, -1, extensionManager(dispatchEvent));
     expect(result).toEqual(messages);
     expect(dispatchEvent.mock.calls.map(([event]) => event)).toEqual(['onTransformMessages', 'onOptimizeMessages', 'onApplyCacheControl']);
   });
@@ -140,7 +149,7 @@ describe('message preparation hooks', () => {
       }
       return payload;
     });
-    expect(await prepareMessagesForModel(messages, undefined, task, null, [], -1, extensionManager(dispatchEvent))).toEqual(messages);
+    expect(await prepareMessagesForModel(messages, undefined, task, null, -1, extensionManager(dispatchEvent))).toEqual(messages);
   });
 
   it('allows disabling cache annotation without mutating the baseline', async () => {
@@ -154,7 +163,7 @@ describe('message preparation hooks', () => {
       }
       return payload;
     });
-    expect(await prepareMessagesForModel(messages, cacheControl, task, null, [], -1, extensionManager(dispatchEvent))).toEqual(messages);
+    expect(await prepareMessagesForModel(messages, cacheControl, task, null, -1, extensionManager(dispatchEvent))).toEqual(messages);
     expect(messages[0].providerOptions).toBeUndefined();
   });
 
@@ -164,7 +173,7 @@ describe('message preparation hooks', () => {
         ? { ...payload, messages: [{ role: 'user', content: 'custom', providerOptions: cacheControl.providerOptions }] }
         : payload,
     );
-    const result = await prepareMessagesForModel([], undefined, task, null, [], -1, extensionManager(dispatchEvent));
+    const result = await prepareMessagesForModel([], undefined, task, null, -1, extensionManager(dispatchEvent));
     expect(result[0].providerOptions).toEqual(cacheControl.providerOptions);
   });
 
@@ -253,7 +262,7 @@ describe('attachment filtering', () => {
       }),
     ];
     const { taskObject, logs } = warningsTask();
-    const result = await prepareMessagesForModel(messages, undefined, taskObject, null, [], -1, undefined, filteringOptions);
+    const result = await prepareMessagesForModel(messages, undefined, taskObject, null, -1, undefined, filteringOptions);
     expect(JSON.stringify(result)).not.toContain('"type":"file"');
     expect(JSON.stringify(result)).toContain('Attachment omitted');
     expect(logs).toHaveLength(1);
@@ -269,7 +278,7 @@ describe('attachment filtering', () => {
       }),
     ];
     const { taskObject, logs } = warningsTask();
-    const result = await prepareMessagesForModel(messages, undefined, taskObject, null, [], -1, undefined, {
+    const result = await prepareMessagesForModel(messages, undefined, taskObject, null, -1, undefined, {
       ...filteringOptions,
       allowWarnings: false,
     });
@@ -284,7 +293,7 @@ describe('attachment filtering', () => {
         value: { content: [{ type: 'image', data: 'aGVsbG8=', mimeType: 'image/png' }] },
       }),
     ];
-    const result = await prepareMessagesForModel(messages, undefined, null, null, [], -1);
+    const result = await prepareMessagesForModel(messages, undefined, null, null, -1);
     const images = result.flatMap((message) =>
       message.role === 'user' && Array.isArray(message.content) ? message.content.filter((part) => part.type === 'file') : [],
     );
@@ -364,12 +373,78 @@ describe('persistent log reminder and hook boundaries', () => {
       { role: 'assistant', content: 'Earlier response' },
       { role: 'user', content: 'Current request' },
     ] as unknown as ModelMessage[];
-    const result = await prepareMessagesForModel(messages, undefined, reminderTask, profile, [], 4);
+    const result = await prepareMessagesForModel(messages, undefined, reminderTask, profile, 4);
     expect(result).toHaveLength(3);
     expect(result[0].content).toBe('Earlier request');
     expect(result[2].content).toContain('<ThisIsImportant>');
     expect(result[2].content).toContain('/project/worktree');
     expect(messages[4].content).toBe('Current request');
+  });
+
+  it('injects a single-line memory reminder when memory is enabled and omits it when disabled in settings', async () => {
+    const localTask = {
+      project: {},
+      task: { autonomyMode: AutonomyMode.Autonomous },
+      getTaskDir: () => '/project',
+      getProjectDir: () => '/project',
+    } as unknown as Task;
+    const memoryProfile = { ...DEFAULT_AGENT_PROFILE, useMemoryTools: true, useTodoTools: false, useSubagents: false };
+    const baseOptions: PreparedMessagesOptions = {
+      providerId: 'provider',
+      modelName: 'model',
+      resolveModalities: () => ({ input: [ModelModality.Text], output: [ModelModality.Text] }),
+    };
+
+    const enabledResult = await prepareMessagesForModel([{ role: 'user', content: 'Build feature' }], undefined, localTask, memoryProfile, 0, undefined, {
+      ...baseOptions,
+      memoryEnabled: true,
+    });
+    const enabledContent = String(enabledResult[0].content);
+    expect(enabledContent).toContain('<ThisIsImportant>');
+    expect(enabledContent.match(/<Reminder>/g)).toHaveLength(1);
+    expect(enabledContent).toContain('Retrieve relevant memories before non-trivial work');
+    expect(enabledContent).not.toContain('present a concise plan');
+
+    const disabledResult = await prepareMessagesForModel([{ role: 'user', content: 'Build feature' }], undefined, localTask, memoryProfile, 0, undefined, {
+      ...baseOptions,
+      memoryEnabled: false,
+    });
+    expect(disabledResult[0].content).toBe('Build feature');
+  });
+
+  it('adapts the memory reminder when only retrieve or store is allowed', async () => {
+    const localTask = {
+      project: {},
+      task: { autonomyMode: AutonomyMode.Autonomous },
+      getTaskDir: () => '/project',
+      getProjectDir: () => '/project',
+    } as unknown as Task;
+    const retrieveOnlyProfile = {
+      ...DEFAULT_AGENT_PROFILE,
+      useMemoryTools: true,
+      useTodoTools: false,
+      toolApprovals: {
+        ...DEFAULT_AGENT_PROFILE.toolApprovals,
+        [`${MEMORY_TOOL_GROUP_NAME}${TOOL_GROUP_NAME_SEPARATOR}${MEMORY_TOOL_STORE}`]: ToolApprovalState.Never,
+      },
+    };
+    const storeOnlyProfile = {
+      ...DEFAULT_AGENT_PROFILE,
+      useMemoryTools: true,
+      useTodoTools: false,
+      toolApprovals: {
+        ...DEFAULT_AGENT_PROFILE.toolApprovals,
+        [`${MEMORY_TOOL_GROUP_NAME}${TOOL_GROUP_NAME_SEPARATOR}${MEMORY_TOOL_RETRIEVE}`]: ToolApprovalState.Never,
+      },
+    };
+
+    const retrieveResult = await prepareMessagesForModel([{ role: 'user', content: 'Check docs' }], undefined, localTask, retrieveOnlyProfile, 0);
+    expect(String(retrieveResult[0].content)).toContain('Retrieve relevant memories before non-trivial work when prior context may apply.');
+    expect(String(retrieveResult[0].content)).not.toContain('silently store');
+
+    const storeResult = await prepareMessagesForModel([{ role: 'user', content: 'Check docs' }], undefined, localTask, storeOnlyProfile, 0);
+    expect(String(storeResult[0].content)).toContain('After completing work, silently store only durable, reusable preferences, decisions, or patterns.');
+    expect(String(storeResult[0].content)).not.toContain('Retrieve relevant memories');
   });
 
   it.each([
@@ -388,7 +463,7 @@ describe('persistent log reminder and hook boundaries', () => {
           }
         : payload,
     );
-    const result = await prepareMessagesForModel([{ role: 'user', content: 'Request' }], undefined, reminderTask, null, [], -1, extensionManager(dispatch));
+    const result = await prepareMessagesForModel([{ role: 'user', content: 'Request' }], undefined, reminderTask, null, -1, extensionManager(dispatch));
     expect(result).toEqual([{ role: 'user', content: 'Request' }]);
     expect(dispatch).toHaveBeenCalledWith(hook, expect.any(Object), reminderTask.project, reminderTask);
   });

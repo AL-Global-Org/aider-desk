@@ -52,23 +52,10 @@ export const MEMORY_TOOL_UPDATE = 'update_memory';
 export const MEMORY_TOOL_DESCRIPTIONS = {
   [MEMORY_TOOL_STORE]:
     'Stores durable, reusable, actionable user preferences, architectural decisions, or repeated codebase patterns for future tasks. Do not store secrets, personal data, task status, transient details, logs, or facts directly readable from a single file.',
-  [MEMORY_TOOL_RETRIEVE]: `Searches and retrieves relevant memories using semantic vector search.
-
-RETRIEVAL STRATEGY:
-1. Identify what type of information you need (user preferences, code patterns, architectural decisions, or stable project reference)
-2. Formulate a query with 3-7 descriptive words that includes key concepts and context
-3. Use natural language - describe what you're looking for as if explaining to another developer
-
-EFFECTIVE QUERY EXAMPLES:
-- "LLM provider integration patterns"
-- "Voice control implementation details"
-- "Testing framework configuration"
-- "Project architecture and component structure"
-- "User interface theming system"
-
-AVOID: Single words, generic terms, or overly brief queries that lack context`,
-  [MEMORY_TOOL_DELETE]: 'Deletes a specific memory',
-  [MEMORY_TOOL_LIST]: 'Lists all stored memories with optional filtering',
+  [MEMORY_TOOL_RETRIEVE]:
+    'Searches and retrieves relevant memories using semantic vector search. Use descriptive 3-7 word natural-language queries with key concepts and context (e.g., "LLM provider integration patterns").',
+  [MEMORY_TOOL_DELETE]: 'Deletes a specific memory. Use only when requested by the user.',
+  [MEMORY_TOOL_LIST]: 'Lists all stored memories with optional filtering. Use only when requested by the user.',
   [MEMORY_TOOL_UPDATE]: 'Updates an existing memory with new content',
 } as const;
 

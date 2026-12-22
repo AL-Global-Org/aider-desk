@@ -520,4 +520,61 @@ describe('Prompts with Handlebars', () => {
       expect(prompt).not.toContain('Global task name prompt');
     });
   });
+
+  describe('bundled system-prompt and workflow templates', () => {
+    let bundledManager: PromptsManager;
+
+    beforeEach(async () => {
+      bundledManager = new PromptsManager(
+        createMockExtensionManager(),
+        { getSettings: () => ({ fileWatchMode: 'auto' }) } as any,
+        path.resolve(__dirname, '../../../../resources/prompts'),
+        path.join(__dirname, 'templates', 'nonexistent-global'),
+      );
+      await bundledManager.init();
+    });
+
+    afterEach(async () => {
+      await bundledManager.dispose();
+    });
+
+    it('renders concise markdown prompt with guided plan approval and without PowerTools/semantic_search boilerplate', async () => {
+      mockProfile.usePowerTools = true;
+      mockProfile.useMemoryTools = true;
+      mockProfile.useSkillsTools = true;
+      mockProfile.useTodoTools = false;
+      mockProfile.useAiderTools = false;
+      mockTask.task.autonomyMode = AutonomyMode.Guided;
+
+      const prompt = await bundledManager.getSystemPrompt(mockSettings, mockTask, mockProfile);
+
+      expect(prompt).toContain('You are AiderDesk, a pragmatic software engineering assistant.');
+      expect(prompt).toContain('## Environment');
+      expect(prompt).toContain('## Workflow');
+      expect(prompt).toContain('May I proceed? (y/n)');
+      expect(prompt).toContain('If a skill matches the request, activate it before acting.');
+      expect(prompt).toContain('Memory: do not announce memory tool usage in user-facing responses.');
+      expect(prompt).not.toContain('<AiderDeskSystemPrompt');
+      expect(prompt).not.toContain('semantic_search');
+      expect(prompt).not.toContain('<PowerTools');
+      expect(prompt).not.toContain('Todo list:');
+      expect(prompt).not.toContain('Aider tools:');
+    });
+
+    it('renders autonomous workflow and omits skills/memory lines when disabled', async () => {
+      mockProfile.useMemoryTools = false;
+      mockProfile.useSkillsTools = false;
+      mockProfile.useTodoTools = true;
+      mockProfile.useAiderTools = true;
+
+      const prompt = await bundledManager.getSystemPrompt(mockSettings, mockTask, mockProfile, AutonomyMode.Autonomous);
+
+      expect(prompt).toContain('briefly state your plan and proceed automatically.');
+      expect(prompt).not.toContain('May I proceed? (y/n)');
+      expect(prompt).not.toContain('If a skill matches the request');
+      expect(prompt).not.toContain('Memory: do not announce');
+      expect(prompt).toContain('Todo list:');
+      expect(prompt).toContain('Aider tools:');
+    });
+  });
 });

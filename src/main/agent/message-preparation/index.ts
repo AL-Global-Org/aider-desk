@@ -16,6 +16,7 @@ import type { ExtensionManager } from '@/extensions';
 
 export interface PreparedMessagesOptions extends AttachmentFilterContext {
   allowWarnings?: boolean;
+  memoryEnabled?: boolean;
 }
 
 const reportRemovedAttachments = (task: Task, modelLabel: string, removed: FilteredAttachment[]): void => {
@@ -31,7 +32,6 @@ export const prepareMessagesForModel = async (
   cacheControl?: CacheControl,
   task: Task | null = null,
   profile: AgentProfile | null = null,
-  projectProfiles: AgentProfile[] = [],
   userRequestMessageIndex: number = -1,
   extensionManager?: ExtensionManager,
   options?: PreparedMessagesOptions,
@@ -43,7 +43,7 @@ export const prepareMessagesForModel = async (
       : messages.slice(0, userRequestMessageIndex).filter(isModelMessage).length;
   let preparedMessages = cloneDeep(messages.filter(isModelMessage));
   if (task && profile && preparedMessages.length > 0) {
-    preparedMessages = await addImportantReminders(task, profile, projectProfiles, reminderIndex, preparedMessages, extensionManager);
+    preparedMessages = await addImportantReminders(task, profile, reminderIndex, preparedMessages, extensionManager, options?.memoryEnabled);
   }
 
   const transformationInput = cloneDeep(preparedMessages);

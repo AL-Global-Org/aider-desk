@@ -47,7 +47,7 @@ export const createSubagentsToolset = async (
     }
 
     description +=
-      '\nWhen user asks to use subagent by name, find the most fitting one by the name. The subagent is responsible for its own deep context gathering if needed, you are expected to only provide `prompt`.';
+      '\nDelegate to automatic subagents when their specialty matches the task, or find the matching subagent when requested by name. Pass a self-contained `prompt` with relevant paths and context from recent turns without asking the user; the subagent will gather any deeper codebase context it needs.';
 
     return description;
   };
