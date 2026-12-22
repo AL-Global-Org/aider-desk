@@ -66,6 +66,8 @@ import re
 
 THINKING_MARKER = re.compile(r'[-]{3,}\s*\n\s*►\s*\*\*THINKING\*\*\s*\n', re.IGNORECASE)
 ANSWER_MARKER = re.compile(r'[-]{3,}\s*\n\s*►\s*\*\*ANSWER\*\*\s*\n', re.IGNORECASE)
+# git's empty tree object; SHA is stable across all repos, used to diff root commits
+EMPTY_TREE_SHA = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
 
 class PromptContext:
   def __init__(self, id: str, group=None, auto_approve=False, deny_commands=False):
@@ -433,7 +435,7 @@ class PromptExecutor:
       if coder.repo:
         if not coder.repo.repo.commit(coder.last_aider_commit_hash).parents:
           # root commit: diff against git's empty tree
-          commits = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+          commits = EMPTY_TREE_SHA
         diff = coder.repo.diff_commits(
           coder.pretty,
           commits,
