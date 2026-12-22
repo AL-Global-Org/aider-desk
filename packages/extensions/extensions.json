@@ -458,7 +458,7 @@
         "linux",
         "macos"
       ],
-      "installCount": 78
+      "installCount": 79
     },
     {
       "id": "searxng-search",
@@ -753,7 +753,7 @@
         "ui",
         "commands"
       ],
-      "installCount": 48
+      "installCount": 49
     },
     {
       "id": "scratches",
