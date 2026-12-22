@@ -163,7 +163,7 @@
       "capabilities": [
         "modes"
       ],
-      "installCount": 248
+      "installCount": 249
     },
     {
       "id": "protected-paths",
@@ -175,7 +175,7 @@
       "capabilities": [
         "security"
       ],
-      "installCount": 97
+      "installCount": 98
     },
     {
       "id": "permission-gate",
@@ -186,7 +186,7 @@
       "capabilities": [
         "security"
       ],
-      "installCount": 62
+      "installCount": 63
     },
     {
       "id": "ultrathink",
@@ -365,7 +365,7 @@
         "tools",
         "code-intelligence"
       ],
-      "installCount": 151
+      "installCount": 152
     },
     {
       "id": "plannotator",
@@ -500,7 +500,7 @@
       "capabilities": [
         "metrics"
       ],
-      "installCount": 218
+      "installCount": 219
     },
     {
       "id": "verifier",
@@ -513,7 +513,7 @@
         "workflows",
         "ui"
       ],
-      "installCount": 105
+      "installCount": 106
     },
     {
       "id": "bmad",
