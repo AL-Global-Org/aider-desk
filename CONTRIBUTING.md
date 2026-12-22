@@ -1,6 +1,6 @@
 # Contributing to AiderDesk
 
-Thanks for your interest in contributing! We welcome contributions from engineers who share our vision of transparent, steerable AI.
+Thanks for your interest in contributing! Before proposing a feature, read [our product vision](VISION.md). Describe the workflow you want to improve and where the change belongs. Prefer an [extension](#extensions) for optional capabilities. If you propose a core change, explain why the existing extension API isn't enough.
 
 ## Development Setup
 
