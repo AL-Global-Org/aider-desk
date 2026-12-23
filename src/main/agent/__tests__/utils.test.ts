@@ -478,8 +478,7 @@ describe('BoundedOutputAccumulator', () => {
     const result = await acc.finish();
 
     expect(result.isWellFormed()).toBe(true);
-    expect(JSON.parse(JSON.stringify(result))).toBe(result);
-    expect(result).not.toContain('\\ud83');
+    expect(JSON.stringify(result)).not.toContain('\\ud83');
     await acc.dispose();
   });
 

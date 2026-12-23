@@ -6,6 +6,7 @@
 - added a count badge on the terminal button in the task control bar showing the number of currently open terminals
 - added responsive overflow menu for extension UI components in the top bar on small devices, collapsing them behind a ⋯ button instead of rendering inline
 - fixed connector disconnecting on aider's first commit in a new repository by diffing root commits against git's empty tree instead of the nonexistent `<hash>~1` parent
+- fixed providers rejecting subsequent requests with a 400 when truncated bash output or JSON previews split an emoji surrogate pair
 
 ## [0.97.0]
 
