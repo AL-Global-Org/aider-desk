@@ -92,6 +92,31 @@ describe('Task context model overrides', () => {
     },
   );
 
+  it('keeps the original context when the agent returns only the compaction prompt', async () => {
+    const { task, fake, profile, messages } = createFixture();
+    fake.agent.runAgent.mockResolvedValueOnce([{ id: 'prompt', role: MessageRole.User, content: 'Compact prompt' }]);
+
+    await task.compactConversation('agent', undefined, profile, messages, undefined, undefined, false);
+
+    expect(fake.contextManager.loadMessages).not.toHaveBeenCalled();
+    expect(fake.contextManager.save).not.toHaveBeenCalled();
+    expect(fake.addLogMessage).toHaveBeenCalledWith('error', 'Failed to compact conversation. Original conversation preserved.');
+  });
+
+  it('keeps the original context when a cancelled compaction returns a partial reply', async () => {
+    const { task, fake, profile, messages } = createFixture();
+    const controller = new AbortController();
+    fake.agent.runAgent.mockImplementationOnce(async () => {
+      controller.abort();
+      return [{ id: 'partial', role: MessageRole.Assistant, content: 'Partial summary' }];
+    });
+
+    await task.compactConversation('agent', undefined, profile, messages, undefined, controller.signal, false);
+
+    expect(fake.contextManager.loadMessages).not.toHaveBeenCalled();
+    expect(fake.contextManager.save).not.toHaveBeenCalled();
+  });
+
   it('uses the supplied running profile for automatic compaction when no override exists', async () => {
     const { task, fake, profile, messages } = createFixture();
     await task.compactConversation('agent', undefined, { ...profile, provider: 'running', model: 'subagent-model' }, messages, undefined, undefined, false);

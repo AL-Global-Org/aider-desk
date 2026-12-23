@@ -4067,20 +4067,22 @@ export class Task {
           false,
           abortSignal,
         );
+        const summaryMessage = agentMessages.at(-1);
+        const summary = summaryMessage?.role === MessageRole.Assistant ? extractTextContent(summaryMessage.content) : '';
+        if (!summaryMessage || !summary.trim()) {
+          throw new Error('Compaction did not return an assistant summary.');
+        }
+
+        const logMessages = (await this.contextManager.getContextMessages()).filter((message) => message.role === 'log');
+        abortSignal?.throwIfAborted();
         if (waitForAgentCompletion) {
           this.resolveAgentRunPromises();
         }
 
-        if (agentMessages.length > 0) {
-          // Clear existing context and add the summary
-          const summaryMessage = agentMessages[agentMessages.length - 1];
-          summaryMessage.content = extractSummary(extractTextContent(summaryMessage.content));
+        summaryMessage.content = extractSummary(summary);
+        const finalMessages: ContextMessage[] = [userMessage, ...skillMessages, ...logMessages, summaryMessage];
 
-          const logMessages = (await this.contextManager.getContextMessages()).filter((message) => message.role === 'log');
-          const finalMessages: ContextMessage[] = [userMessage, ...skillMessages, ...logMessages, summaryMessage];
-
-          await this.contextManager.loadMessages(finalMessages, true, promptContext?.id, true);
-        }
+        await this.contextManager.loadMessages(finalMessages, true, promptContext?.id, true);
       } else {
         const responses = await this.sendPromptToAider(
           await this.promptsManager.getCompactConversationPrompt(this, customInstructions),
