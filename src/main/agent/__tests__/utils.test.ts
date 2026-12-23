@@ -468,6 +468,32 @@ describe('BoundedOutputAccumulator', () => {
     expect(preview.endsWith('x'.repeat(8 * 1024))).toBe(true);
   });
 
+  // an emoji in command output that straddles the head/tail cut must not leave a lone surrogate (providers reject it with a 400)
+  it('does not split surrogate pairs at the head and tail cuts', async () => {
+    const acc = new BoundedOutputAccumulator();
+    const headEmoji = 'A'.repeat(48 * 1024 - 1) + '😀';
+    const tailEmoji = '🚀' + 'C'.repeat(48 * 1024 - 1);
+    acc.append(Buffer.from(headEmoji + 'B'.repeat(100 * 1024) + tailEmoji));
+
+    const result = await acc.finish();
+
+    expect(result.isWellFormed()).toBe(true);
+    expect(JSON.parse(JSON.stringify(result))).toBe(result);
+    expect(result).not.toContain('\\ud83');
+    await acc.dispose();
+  });
+
+  it('does not split surrogate pairs when the rolling tail is trimmed after a spill', async () => {
+    const acc = new BoundedOutputAccumulator();
+    acc.append(Buffer.from('A'.repeat(200 * 1024)));
+    acc.append(Buffer.from('🚀' + 'C'.repeat(48 * 1024 - 1)));
+
+    const result = await acc.finish();
+
+    expect(result.isWellFormed()).toBe(true);
+    await acc.dispose();
+  });
+
   it('removes the spill file on dispose', async () => {
     const acc = new BoundedOutputAccumulator();
     acc.append(Buffer.from('z'.repeat(300 * 1024)));
@@ -494,6 +520,14 @@ describe('safeJsonStringify', () => {
     expect(parsed.originalLength).toBeGreaterThan(300_000);
     expect(parsed.preview.length).toBeLessThanOrEqual(1000);
     expect(parsed.preview).toContain('"big"');
+  });
+
+  it('does not split a surrogate pair when cutting the preview', () => {
+    const value = { text: 'a'.repeat(990) + '😀😀' };
+
+    const parsed = JSON.parse(safeJsonStringify(value, 1000)) as { preview: string };
+
+    expect(parsed.preview.isWellFormed()).toBe(true);
   });
 
   it('handles circular references', () => {

@@ -68,6 +68,23 @@ const ACCUMULATOR_TAIL_CHARS = 48 * 1024;
 const ACCUMULATOR_SPILL_THRESHOLD_CHARS = ACCUMULATOR_HEAD_CHARS + ACCUMULATOR_TAIL_CHARS;
 const ACCUMULATOR_SPILL_MAX_BYTES = 100 * 1024 * 1024;
 
+// A cut inside a surrogate pair leaves a lone surrogate, which JSON.stringify escapes as \udXXXX and providers reject with a 400.
+const takeFirstChars = (text: string, maxChars: number): string => {
+  if (text.length <= maxChars) {
+    return text;
+  }
+  const code = text.charCodeAt(maxChars - 1);
+  return text.slice(0, code >= 0xd800 && code <= 0xdbff ? maxChars - 1 : maxChars);
+};
+
+const takeLastChars = (text: string, maxChars: number): string => {
+  if (text.length <= maxChars) {
+    return text;
+  }
+  const code = text.charCodeAt(text.length - maxChars);
+  return text.slice(code >= 0xdc00 && code <= 0xdfff ? text.length - maxChars + 1 : text.length - maxChars);
+};
+
 /**
  * Accumulates process output with a constant memory footprint.
  *
@@ -103,7 +120,7 @@ export class BoundedOutputAccumulator {
     this.totalChars += text.length;
 
     if (this.spillStream || this.spillFailed) {
-      this.tail = (this.tail + text).slice(-ACCUMULATOR_TAIL_CHARS);
+      this.tail = takeLastChars(this.tail + text, ACCUMULATOR_TAIL_CHARS);
       this.writeToSpill(text);
       return;
     }
@@ -115,8 +132,8 @@ export class BoundedOutputAccumulator {
 
     const fullSoFar = this.buffered + text;
     this.buffered = '';
-    this.head = fullSoFar.slice(0, ACCUMULATOR_HEAD_CHARS);
-    this.tail = fullSoFar.slice(-ACCUMULATOR_TAIL_CHARS);
+    this.head = takeFirstChars(fullSoFar, ACCUMULATOR_HEAD_CHARS);
+    this.tail = takeLastChars(fullSoFar, ACCUMULATOR_TAIL_CHARS);
     this.startSpill(fullSoFar);
   }
 
@@ -272,7 +289,7 @@ export const stringifyWithBudget = (value: unknown, maxChars = TOOL_RESULT_MAX_J
       truncated: true,
       note: 'Content truncated due to size.',
       originalLength: serialized.length,
-      preview: serialized.slice(0, maxChars),
+      preview: takeFirstChars(serialized, maxChars),
     }),
     truncated: true,
   };
