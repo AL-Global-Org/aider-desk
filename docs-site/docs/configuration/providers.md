@@ -721,7 +721,7 @@ LiteLLM provides a unified API proxy that translates requests to over 100+ LLM p
 
 ## MartLLM
 
-[MartLLM](https://martllm.com) is a prepaid, OpenAI-compatible model API: one key for Claude, Gemini, DeepSeek, Qwen, Kimi, GLM and other models, with `vendor/model` ids (for example `deepseek/deepseek-v4.1-flash` or `anthropic/claude-sonnet-5.5`). Endpoint `https://api.martllm.com/v1`.
+[MartLLM](https://martllm.com) is a prepaid, OpenAI-compatible model API: one key for DeepSeek, GLM, Kimi, Gemini, Qwen and other models, with `vendor/model` ids (for example `deepseek/deepseek-v4.1-flash` or `z-ai/glm-5.3`). Endpoint `https://api.martllm.com/v1`.
 
 ### Configuration Parameters
 
@@ -734,7 +734,7 @@ LiteLLM provides a unified API proxy that translates requests to over 100+ LLM p
 
 1. Create an API key at [martllm.com](https://martllm.com/signup) and add credit (prepaid, no free tier)
 2. Open the **Model Library**, add a **MartLLM** profile, and paste your API key
-3. Select a model from the discovered list, for example `anthropic/claude-sonnet-5.5`
+3. Select a model from the discovered list, for example `z-ai/glm-5.3`
 
 ### Important Notes
 

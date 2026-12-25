@@ -74,9 +74,9 @@ describe('martllm provider', () => {
   });
 
   it('maps Aider models through the OpenAI-compatible prefix and MartLLM base URL', () => {
-    const mapping = martLlmProviderStrategy.getAiderMapping(profile, 'anthropic/claude-sonnet-5.5', settings, '/project');
+    const mapping = martLlmProviderStrategy.getAiderMapping(profile, 'z-ai/glm-5.3', settings, '/project');
     expect(mapping).toEqual({
-      modelName: 'openai/anthropic/claude-sonnet-5.5',
+      modelName: 'openai/z-ai/glm-5.3',
       environmentVariables: { OPENAI_API_KEY: 'test-key', OPENAI_API_BASE: 'https://api.martllm.com/v1' },
     });
   });
